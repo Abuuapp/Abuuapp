@@ -148,7 +148,7 @@ nav.tabs a.rec{color:#fff}nav.tabs a.rec span.dotc{width:44px;height:44px;border
 .pr div{background:var(--card2);border-radius:12px;padding:10px}.pr b{display:block;font-size:20px}
 </style>
 <section class="view" id="v-acts">
-  <div class="row between"><h2>Activities</h2><label class="btn sm" style="margin:0;color:var(--ink);font-size:14px">Import GPX<input type="file" id="gpxIn" accept=".gpx,application/gpx+xml,application/xml" multiple hidden></label></div>
+  <div class="row between"><h2>Activities</h2><label class="btn sm" style="margin:0;color:var(--ink);font-size:14px">Import<input type="file" multiple hidden data-imp accept=".zip,.xml,.csv,.fit,.gz,.gpx,.tcx"></label></div>
   <div class="card"><h3>Distance per week</h3><div class="bars" id="wkBars"></div></div>
   <div class="card"><h3>Personal records</h3><div class="pr" id="prs"></div></div>
   <div id="feed"></div>
@@ -234,8 +234,11 @@ nav.tabs a.rec{color:#fff}nav.tabs a.rec span.dotc{width:44px;height:44px;border
     <div><label for="pEq">Equipment</label><select id="pEq"><option value="0">None (home)</option><option value="1">Dumbbells</option><option value="2">Full gym</option></select></div>
   </div><button class="btn go wide" style="margin-top:12px">Save</button></form>
   <div class="card" id="targets"></div>
-  <div class="card"><h3>Connect WHOOP</h3><p class="small mute" style="margin:0 0 10px">WHOOP only shares data with apps that run their own server, so Stride imports your WHOOP export instead:<br>1. WHOOP app → More → App Settings → <b>Data Export</b>.<br>2. Open the email on your iPhone, download the ZIP and tap it in <b>Files</b> to unzip.<br>3. Tap below and pick the CSV files (physiological_cycles.csv and workouts.csv).</p>
-    <label class="btn wide" style="margin:0;color:var(--ink);font-size:16px">Import WHOOP files<input type="file" accept=".csv,text/csv" multiple hidden data-whoop></label></div>
+  <div class="card" id="devCard"><h3>Connect your fitness tracker</h3>
+    <p class="small mute" style="margin:0 0 10px">iPhone web apps can't talk to trackers directly, so Stride imports their data. Pick your tracker for the steps:</p>
+    <select id="devSel" aria-label="Your tracker"></select><div id="devHow" class="small" style="margin:10px 0"></div>
+    <label class="btn go wide" style="margin:0;color:#fff;font-size:16px">Import files<input type="file" multiple hidden data-imp accept=".zip,.xml,.csv,.fit,.gz,.gpx,.tcx"></label>
+    <p class="small mute" style="margin:8px 0 0">Takes Apple Health export.zip, Strava/WHOOP export zips, FIT, TCX, GPX and CSV files. Everything stays on your phone.</p></div>
   <div class="card"><h3>Backup</h3><p class="small mute" style="margin:0 0 10px">Your data lives only on this phone. Save a backup now and then.</p>
     <div class="g2"><button class="btn" id="bkSave">Save backup</button><label class="btn" style="margin:0;color:var(--ink);font-size:16px">Restore<input type="file" id="bkLoad" accept="application/json,.json" hidden></label></div></div>
   <div class="card"><h3>Install on iPhone</h3><p class="small mute" style="margin:0">In Safari tap Share, then <b>Add to Home Screen</b>. Open Stride from its icon so it runs full screen.</p></div>
@@ -281,8 +284,10 @@ nav.tabs a.rec{color:#fff}nav.tabs a.rec span.dotc{width:44px;height:44px;border
   <a href="#food" data-t="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5m4-5v5m8-5c-2 0-3 3-3 6s1 4 3 4v8"/></svg>Food</a>
 </nav>
 <div class="toast" id="toast"></div>
+<div class="toast" id="impProg" style="bottom:auto;top:calc(var(--st) + 70px)"></div>
 
 <script src="leaflet/leaflet.js"></script>
+<script src="lib/fflate.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -290,7 +295,7 @@ const dkey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart
 let TODAY=dkey();
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),1800)};
 const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
-const fmtPace=spk=>!isFinite(spk)||spk<=0||spk>3600?"–":`${Math.floor(spk/60)}:${String(Math.round(spk%60)).padStart(2,'0')}`;
+const fmtPace=spk=>{if(!isFinite(spk)||spk<=0||spk>3600)return"–";const t=Math.round(spk);return`${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}`};
 const combo=a=>{const m=new Map();a.forEach(n=>m.set(n,(m.get(n)||0)+1));return[...m].map(([n,c])=>c>1?`${c} × ${n.replace(/ \(1\)$/,"")}`:n).join(" + ")};
 const rs=n=>"₹"+Math.round(n).toLocaleString("en-IN");
 
@@ -428,7 +433,7 @@ function renderActs(){const ws=weekStart(),weeks=[...Array(8)].map((_,i)=>{const
 let dMap=null,curAct=null;
 function openAct(id){const a=S.acts.find(x=>x.id==id);if(!a)return;curAct=a;$("#sDetail").classList.add("on");
   $("#dTitle").value=a.title;$("#dFix").value=(a.dist/1000).toFixed(2);$("#dWhen").textContent=new Date(a.start).toLocaleString(undefined,{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" · "+TNAME[a.type];
-  const[v,u]=paceOrSpeed(a);$("#dStats").innerHTML=[[(a.dist/1000).toFixed(2),"km"],[v,a.type==="ride"?"km/h":"pace /km"],[fmtT(a.el),"time"],["+"+Math.round(a.gain||0)+" m","elevation"],[a.kcal,"kcal"],[a.splits.length?fmtPace(Math.min(...a.splits)):"–","best km"]].map(([x,l])=>`<div><div class="big num" style="font-size:22px">${x}</div><div class="lbl">${l}</div></div>`).join("");
+  const[v,u]=paceOrSpeed(a);$("#dStats").innerHTML=[[(a.dist/1000).toFixed(2),"km"],[v,a.type==="ride"?"km/h":"pace /km"],[fmtT(a.el),"time"],["+"+Math.round(a.gain||0)+" m","elevation"],[a.kcal,"kcal"],[a.splits.length?fmtPace(Math.min(...a.splits)):"–","best km"],...(a.avgHr?[[a.avgHr+" bpm","avg heart rate"],[a.maxHr?a.maxHr+" bpm":"–","max heart rate"]]:[])].map(([x,l])=>`<div><div class="big num" style="font-size:22px">${x}</div><div class="lbl">${l}</div></div>`).join("")+(a.src?`<div class="small mute" style="grid-column:1/-1">Source: ${esc(a.src)}</div>`:"");
   const mx=Math.max(...a.splits,1);$("#dSplits").innerHTML=a.splits.length?a.splits.map((s,i)=>`<div class="s"><span class="num">${i+1}</span><span class="bar"><i style="width:${s/mx*100}%"></i></span><span class="num">${fmtPace(s)}</span></div>`).join(""):`<div class="small mute">Splits appear after the first full kilometre.</div>`;
   setTimeout(()=>{if(!window.L)return;if(!dMap){dMap=L.map("dMap",{zoomControl:false,attributionControl:true});tiles().addTo(dMap)}dMap.eachLayer(l=>{if(!(l instanceof L.TileLayer))dMap.removeLayer(l)});dMap.invalidateSize();
     if(a.pts.length>1){const pl=L.polyline(a.pts.map(p=>[p[0],p[1]]),{color:"#ff5a36",weight:5}).addTo(dMap);dMap.fitBounds(pl.getBounds(),{padding:[20,20]})}else dMap.setView([12.2958,76.6394],13)},60)}
@@ -693,44 +698,144 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("button,[data-p
   else if(b.id==="plSave")plSave();
   else if(b.id==="plDiscard"){PL=null;savePl();$("#sPlayer").classList.remove("on")}});
 
-/* ---------- WHOOP + GPX IMPORT ---------- */
-function parseCSV(t){const rows=[];let r=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===","){r.push(f);f=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;r.push(f);f="";if(r.length>1||r[0]!=="")rows.push(r);r=[]}else f+=c}if(f!==""||r.length){r.push(f);rows.push(r)}return rows}
+/* ---------- UNIVERSAL TRACKER IMPORT ---------- */
+// S.health.days[date] = {steps, active, rhr, hrv, sleep(min), rec(0-100), strain, src}
+const H=()=>(S.health??={days:{},src:{}});
+function hset(date,k,v,src){if(v==null||!isFinite(v))return;const d=(H().days[date]??={});d[k]=v;if(src){(d.src??={})[k]=src;H().src[src]=Date.now()}}
+// migrate earlier WHOOP-only data
+if(S.whoop?.cycles?.length){S.whoop.cycles.forEach(c=>{["rec","hrv","rhr","strain","sleep"].forEach(k=>hset(c.date,k,c[k],"WHOOP"))});delete S.whoop}
+function parseCSV(t){const rows=[];let r=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===","||c===";"&&!t.slice(0,200).includes(",")){r.push(f);f=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;r.push(f);f="";if(r.length>1||r[0]!=="")rows.push(r);r=[]}else f+=c}if(f!==""||r.length){r.push(f);rows.push(r)}return rows}
 const col=(h,...keys)=>h.findIndex(x=>{x=x.toLowerCase();return keys.every(k=>x.includes(k))});
+const colAny=(h,list)=>{for(const k of list){const i=col(h,...k.split("+"));if(i>=0)return i}return -1};
 const num=v=>{const n=parseFloat(String(v??"").replace(/[^0-9.\-]/g,""));return isFinite(n)?n:null};
-const WTYPE=n=>{n=(n||"").toLowerCase();return n.includes("run")?"run":n.includes("cycl")||n.includes("bik")||n.includes("spin")?"ride":n.includes("hik")?"hike":n.includes("walk")?"walk":null};
-async function importWhoop(files){let cyc=0,wk=0,bad=0;S.whoop=S.whoop||{cycles:[]};
-  for(const f of files){const rows=parseCSV(await f.text());if(rows.length<2){bad++;continue}const h=rows[0].map(x=>x.trim()),body=rows.slice(1);
-    const iWs=col(h,"workout start");
-    if(col(h,"recovery score")>=0||col(h,"day strain")>=0){const iS=col(h,"cycle start"),iR=col(h,"recovery score"),iRhr=col(h,"resting heart"),iHrv=col(h,"heart rate variability"),iSt=col(h,"day strain"),iK=col(h,"energy burned"),iA=col(h,"asleep duration"),iP=col(h,"sleep performance");
-      body.forEach(r=>{const t=new Date(String(r[iS]).replace(" ","T"));if(isNaN(t))return;const k=dkey(new Date(t.getTime()+12*36e5)),c={date:k,rec:num(r[iR]),rhr:num(r[iRhr]),hrv:num(r[iHrv]),strain:num(r[iSt]),kcal:num(r[iK]),sleep:num(r[iA]),perf:num(r[iP])};
-        S.whoop.cycles=S.whoop.cycles.filter(x=>x.date!==k);S.whoop.cycles.push(c);cyc++})}
-    else if(iWs>=0){const iD=col(h,"duration"),iN=col(h,"activity name"),iSt=col(h,"activity strain"),iK=col(h,"energy burned"),iHr=col(h,"average hr"),iDist=col(h,"distance");
-      body.forEach(r=>{const t=new Date(String(r[iWs]).replace(" ","T"));if(isNaN(t))return;const min=num(r[iD])||0,name=r[iN]||"Workout",kc=Math.round(num(r[iK])||0),dist=num(r[iDist])||0,ty=WTYPE(name),key=dkey(t);
-        if(ty&&dist>0){if(!S.acts.some(a=>Math.abs(a.start-t.getTime())<60000))S.acts.push({id:t.getTime(),type:ty,title:`${name} (WHOOP)`,start:t.getTime(),el:Math.round(min*60),dist:Math.round(dist),pts:[],splits:[],gain:0,kcal:kc,src:"whoop"})}
-        else{const dd=day(key);if(!dd.ex.some(e=>e.wid===t.getTime()))dd.ex.push({n:`WHOOP: ${name}${num(r[iSt])?` · strain ${num(r[iSt]).toFixed(1)}`:""}`,min:Math.round(min),kcal:kc,wid:t.getTime()})}wk++})}
-    else bad++}
-  S.whoop.cycles.sort((a,b)=>a.date<b.date?-1:1);S.whoop.updated=Date.now();save();render();
-  toast(cyc||wk?`WHOOP: ${cyc} days, ${wk} workouts imported ✓`:"Those files don't look like a WHOOP export")}
-const lastCycle=()=>{const c=(S.whoop?.cycles||[]).filter(x=>x.rec!=null).at(-1);return c&&(Date.now()-new Date(c.date+"T00:00"))/864e5<2.5?c:null};
-function recoveryNote(){const c=lastCycle();return c&&c.rec<34?` · WHOOP recovery ${c.rec}% — go lighter today`:""}
-function renderWhoop(){const el=$("#whoopCard"),cs=S.whoop?.cycles||[];if(!cs.length){el.style.display="none";return}el.style.display="";const c=cs.filter(x=>x.rec!=null).at(-1)||cs.at(-1),col2=c.rec==null?"var(--mute)":c.rec>=67?"var(--mint)":c.rec>=34?"var(--gold)":"var(--hot)",C=2*Math.PI*30;
-  const age=Math.round((new Date(TODAY+"T00:00")-new Date(c.date+"T00:00"))/864e5);
-  el.innerHTML=`<div class="row between"><h3>WHOOP</h3><span class="small mute">${age<=0?"today":age===1?"yesterday":age+" days ago"} · <label style="display:inline;color:var(--hot);cursor:pointer;margin:0;font-size:13px">Update<input type="file" accept=".csv,text/csv" multiple hidden data-whoop></label></span></div>
-   <div class="recov"><svg class="ring2" viewBox="0 0 74 74"><circle cx="37" cy="37" r="30" fill="none" stroke="var(--track)" stroke-width="8"/><circle cx="37" cy="37" r="30" fill="none" stroke="${col2}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-(c.rec||0)/100)}" transform="rotate(-90 37 37)"/><text x="37" y="42" text-anchor="middle" fill="var(--ink)" font-size="16" font-weight="800">${c.rec??"–"}%</text></svg>
-   <div class="g2" style="gap:6px"><div><span class="lbl">HRV</span><br><b class="num">${c.hrv??"–"} ms</b></div><div><span class="lbl">Resting HR</span><br><b class="num">${c.rhr??"–"} bpm</b></div><div><span class="lbl">Sleep</span><br><b class="num">${c.sleep!=null?fmtT(c.sleep*60).replace(/:\d\d$/,"")+" h":"–"}</b></div><div><span class="lbl">Day strain</span><br><b class="num">${c.strain??"–"}</b></div></div></div>
-   ${c.rec!=null?`<p class="small" style="margin:10px 0 0;color:${col2}">${c.rec>=67?"Green recovery — a good day to train hard.":c.rec>=34?"Yellow recovery — train normally, don't max out.":"Red recovery — today's plan switched to an easy recovery day."}</p>`:""}`}
-function importGPX(text,name){const doc=new DOMParser().parseFromString(text,"application/xml"),tp=[...doc.getElementsByTagName("trkpt"),...doc.getElementsByTagName("rtept")];if(tp.length<2)return 0;
-  const raw=tp.map(n=>{const tt=n.getElementsByTagName("time")[0],ee=n.getElementsByTagName("ele")[0];return[+n.getAttribute("lat"),+n.getAttribute("lon"),tt?Date.parse(tt.textContent):null,ee?+ee.textContent:null]});
-  const t0=raw[0][2]||Date.now(),pts=[];let dist=0,gain=0,splits=[],ls=0;raw.forEach((p,i)=>{const t=p[2]?(p[2]-t0)/1000:i;if(i){const d=hav(raw[i-1],p);dist+=d;if(p[3]!=null&&raw[i-1][3]!=null&&p[3]>raw[i-1][3])gain+=p[3]-raw[i-1][3];if(Math.floor(dist/1000)>splits.length){splits.push(Math.round(t-ls));ls=t}}pts.push([+p[0].toFixed(6),+p[1].toFixed(6),Math.round(t),p[3]!=null?Math.round(p[3]):null])});
-  const el=pts.at(-1)[2]||1,kmh=dist/1000/(el/3600),type=kmh>14?"ride":kmh>7?"run":"walk",ttl=doc.getElementsByTagName("name")[0]?.textContent?.trim();
-  if(S.acts.some(a=>Math.abs(a.start-t0)<60000))return -1;
-  S.acts.push({id:t0,type,title:ttl||name.replace(/\.gpx$/i,"")||`Imported ${TNAME[type]}`,start:t0,el:Math.round(el),dist:Math.round(dist),pts,splits,gain:Math.round(gain),kcal:Math.round(metFor(type,kmh)*kg()*el/3600),src:"gpx"});return 1}
-document.addEventListener("change",async e=>{const t=e.target;if(t.dataset&&t.dataset.whoop!==undefined&&t.files.length){await importWhoop([...t.files]);t.value=""}
-  if(t.id==="gpxIn"&&t.files.length){let n=0;for(const f of t.files){const r=importGPX(await f.text(),f.name);if(r===1)n++}save();render();toast(n?`${n} route${n>1?"s":""} imported ✓`:"No new routes found in that file");t.value=""}});
+const WTYPE=n=>{n=(n||"").toLowerCase();return /run|jog/.test(n)?"run":/cycl|bik|ride|spin/.test(n)?"ride":/hik/.test(n)?"hike":/walk/.test(n)?"walk":null};
+const pdate=s=>{s=String(s||"").trim();if(!s)return null;let m=s.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(:\d{2})?)\s*([+-]\d{2}):?(\d{2})?$/);if(m)return new Date(`${m[1]}T${m[2]}${m[4]}:${m[5]||"00"}`);if(/^\d{4}-\d{2}-\d{2}$/.test(s))return new Date(s+"T12:00");const d=new Date(s.replace(" ","T"));return isNaN(d)?new Date(s):d};
+const CUTOFF=()=>Date.now()-150*864e5;
+/* -- activities from any tracker -- */
+function addActivity({type,name,start,pts=[],hr=[],dist,el,kcal,avgHr,maxHr,src}){if(!start||isNaN(start))return 0;if(S.acts.some(a=>Math.abs(a.start-start)<90000))return -1;
+  let d=0,gain=0,splits=[],ls=0,ref=pts.find(p=>p[3]!=null)?.[3]??null;for(let i=1;i<pts.length;i++){d+=hav(pts[i-1],pts[i]);const al=pts[i][3];if(al!=null&&ref!=null&&Math.abs(al-ref)>=3){if(al>ref)gain+=al-ref;ref=al};if(Math.floor(d/1000)>splits.length){splits.push(Math.round(pts[i][2]-ls));ls=pts[i][2]}}
+  const D=dist||d,E=el||(pts.length?pts.at(-1)[2]:0)||1,kmh=D/1000/(E/3600),ty=type||(kmh>14?"ride":kmh>7?"run":"walk");
+  if(!D){const dd=day(dkey(new Date(start)));if(dd.ex.some(e=>e.wid===start))return -1;dd.ex.push({n:src&&!name.includes(src)?`${name} (${src})`:name,min:Math.round(E/60),kcal:Math.round(kcal||0),wid:start});return 2}
+  if(dist&&d>0&&splits.length&&Math.abs(d-dist)/dist>.03){const f=dist/d;splits=splits.map(x=>Math.round(x/f))}
+  const hs=hr.filter(Boolean);S.acts.push({id:start,type:ty,title:name||`Imported ${TNAME[ty]}`,start,el:Math.round(E),dist:Math.round(D),pts:pts.map(p=>[+(+p[0]).toFixed(6),+(+p[1]).toFixed(6),Math.round(p[2]),p[3]!=null?Math.round(p[3]):null]),splits,gain:Math.round(gain),
+    kcal:Math.round(kcal||metFor(ty,kmh)*kg()*E/3600),avgHr:avgHr||(hs.length?Math.round(hs.reduce((a,b)=>a+b,0)/hs.length):null),maxHr:maxHr||(hs.length?Math.max(...hs):null),src:src||null,...(dist&&d>0?{fixf:dist/d}:{})});return 1}
+function parseGPX(text,name,src){const doc=new DOMParser().parseFromString(text,"application/xml"),tp=[...doc.getElementsByTagName("trkpt"),...doc.getElementsByTagName("rtept")];if(tp.length<2)return 0;
+  const raw=tp.map(n=>{const tt=n.getElementsByTagName("time")[0],ee=n.getElementsByTagName("ele")[0],hh=[...n.getElementsByTagName("*")].find(x=>/(^|:)hr$/.test(x.tagName));return[+n.getAttribute("lat"),+n.getAttribute("lon"),tt?Date.parse(tt.textContent):null,ee?+ee.textContent:null,hh?+hh.textContent:null]});
+  const t0=raw[0][2]||Date.now(),typ=doc.getElementsByTagName("type")[0]?.textContent;
+  return addActivity({type:WTYPE(typ||name),name:doc.getElementsByTagName("name")[0]?.textContent?.trim()||name.replace(/\.gpx(\.gz)?$/i,""),start:t0,pts:raw.map((p,i)=>[p[0],p[1],p[2]?(p[2]-t0)/1000:i,p[3]]),hr:raw.map(p=>p[4]),src})}
+function parseTCX(text,name,src){const doc=new DOMParser().parseFromString(text,"application/xml"),act=doc.getElementsByTagName("Activity")[0];if(!act)return 0;const g=(n,t)=>n.getElementsByTagName(t)[0]?.textContent;
+  const tps=[...doc.getElementsByTagName("Trackpoint")],t0=Date.parse(g(act,"Id")||g(tps[0]||act,"Time")),laps=[...doc.getElementsByTagName("Lap")];
+  const pts=[],hr=[];let lastD=0;tps.forEach(tp=>{const la=g(tp,"LatitudeDegrees"),lo=g(tp,"LongitudeDegrees"),t=(Date.parse(g(tp,"Time"))-t0)/1000;hr.push(num(g(tp,"Value")));lastD=num(g(tp,"DistanceMeters"))||lastD;if(la&&lo)pts.push([+la,+lo,t,num(g(tp,"AltitudeMeters"))])});
+  const el=laps.reduce((s,l)=>s+(num(g(l,"TotalTimeSeconds"))||0),0),kc=laps.reduce((s,l)=>s+(num(g(l,"Calories"))||0),0),ld=laps.reduce((s,l)=>s+(num(l.getElementsByTagName("DistanceMeters")[0]?.textContent)||0),0);
+  return addActivity({type:WTYPE(act.getAttribute("Sport")),name:`${({Running:"Run",Biking:"Ride",Walking:"Walk",Hiking:"Hike"})[act.getAttribute("Sport")]||"Workout"} (TCX file)`,start:t0,pts,hr,dist:ld||lastD||null,el:el||null,kcal:kc||null,src:src||"TCX file"})}
+function parseFIT(buf,name,src){const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength),hs=dv.getUint8(0);if(String.fromCharCode(...buf.slice(8,12))!==".FIT")return 0;
+  const end=Math.min(buf.length,hs+dv.getUint32(4,true)),defs={},recs=[],sess=[];let p=hs,lastTs=0;
+  const rd=(o,size,bt,le)=>{const base=bt&0x1F;if(size===1){const v=dv.getUint8(o);return base===1?(v===0x7F?null:dv.getInt8(o)):(v===0xFF?null:v)}if(size===2){const v=dv.getUint16(o,le);return base===3?(v===0x7FFF?null:dv.getInt16(o,le)):(v===0xFFFF?null:v)}if(size===4){if(base===8)return dv.getFloat32(o,le);const v=dv.getUint32(o,le);return base===5?(v===0x7FFFFFFF?null:dv.getInt32(o,le)):(v===0xFFFFFFFF?null:v)}return null};
+  try{while(p<end){const h=dv.getUint8(p++);let lt,ts=null;
+    if(h&0x80){lt=(h>>5)&3;const off=h&0x1F;ts=lastTs+((off-(lastTs&0x1F))&0x1F)}else if(h&0x40){lt=h&0x0F;const le=dv.getUint8(p+1)===0,gm=dv.getUint16(p+2,le),nf=dv.getUint8(p+4);p+=5;const fs=[];for(let i=0;i<nf;i++){fs.push([dv.getUint8(p),dv.getUint8(p+1),dv.getUint8(p+2)]);p+=3}let dev=0;if(h&0x20){const nd=dv.getUint8(p++);for(let i=0;i<nd;i++){dev+=dv.getUint8(p+1);p+=3}}defs[lt]={le,gm,fs,dev};continue}else lt=h&0x0F;
+    const d=defs[lt];if(!d)break;const m={};for(const[fn,sz,bt]of d.fs){m[fn]=rd(p,sz,bt,d.le);p+=sz}p+=d.dev;if(m[253]!=null){lastTs=m[253];ts=m[253]}else if(ts!=null)m[253]=ts;
+    if(d.gm===20)recs.push(m);else if(d.gm===18)sess.push(m)}}catch(e){}
+  const F=631065600,sc=180/2**31,s=sess[0]||{},t0=((s[2]??recs[0]?.[253])+F)*1000;if(!isFinite(t0))return 0;
+  const pts=[],hr=[];recs.forEach(r=>{hr.push(r[3]);if(r[0]!=null&&r[1]!=null)pts.push([r[0]*sc,r[1]*sc,((r[253]??0)+F)-t0/1000,r[78]!=null?r[78]/5-500:r[2]!=null?r[2]/5-500:null])});
+  const sport={1:"run",2:"ride",11:"walk",17:"hike"}[s[5]]||null,SN={1:"Run",2:"Ride",11:"Walk",17:"Hike",5:"Swim",10:"Training",4:"Fitness equipment",15:"Rowing"};
+  return addActivity({type:sport,name:`${SN[s[5]]||"Workout"} (FIT file)`,start:t0,pts,hr,dist:s[9]!=null?s[9]/100:null,el:s[8]!=null?s[8]/1000:s[7]!=null?s[7]/1000:null,kcal:s[11],avgHr:s[16],maxHr:s[17],src:src||"FIT file"})}
+/* -- daily CSV summaries: WHOOP, Oura, Garmin, Fitbit, Health Auto Export… -- */
+function importCSV(text,fname){const rows=parseCSV(text);if(rows.length<2)return{n:0};const h=rows[0].map(x=>x.trim().replace(/^﻿/,"")),body=rows.slice(1),L=h.join("|").toLowerCase();
+  // WHOOP workouts
+  if(col(h,"workout start")>=0){let n=0;const iWs=col(h,"workout start"),iD=col(h,"duration"),iN=col(h,"activity name"),iSt=col(h,"activity strain"),iK=col(h,"energy burned"),iHr=col(h,"average hr"),iMx=col(h,"max hr"),iDist=col(h,"distance");
+    body.forEach(r=>{const t=pdate(r[iWs]);if(!t||isNaN(t))return;const nm=(r[iN]||"Workout")+(num(r[iSt])?` · strain ${num(r[iSt]).toFixed(1)}`:"");if(addActivity({type:WTYPE(r[iN]),name:nm,start:t.getTime(),dist:num(r[iDist])||0,el:(num(r[iD])||0)*60,kcal:num(r[iK]),avgHr:num(r[iHr]),maxHr:num(r[iMx]),src:"WHOOP"})>0)n++});return{n,kind:"WHOOP workouts"}}
+  const src=/recovery score/.test(L)?"WHOOP":/readiness/.test(L)?"Oura":/body battery/.test(L)?"Garmin":/\[count\]|\(hr\)|\(ms\)/.test(L)?"Apple Health":fname.replace(/\.csv$/i,"");
+  const iDate=colAny(h,["cycle start","summary_date","calendar date","date/time","date","day","start"]);if(iDate<0)return{n:0};
+  const I={steps:colAny(h,["step count","steps"]),rhr:colAny(h,["resting heart","resting hr","restinghr","lowest_heart_rate","lowest heart"]),hrv:colAny(h,["heart rate variability","average_hrv","hrv"]),
+    sleep:colAny(h,["asleep duration","total_sleep_duration","total sleep","sleep duration","sleep analysis [asleep]","sleep analysis","minutesasleep","sleep (h"]),rec:colAny(h,["recovery score","readiness_score","readiness score","readiness","body battery high","body battery"]),strain:colAny(h,["day strain"]),active:colAny(h,["active energy","energy burned","active calories","activecalories","cal_active"])};
+  if(Object.values(I).every(i=>i<0))return{n:0};let n=0;
+  body.forEach(r=>{let t=pdate(r[iDate]);if(!t||isNaN(t))return;if(src==="WHOOP")t=new Date(t.getTime()+12*36e5);if(t.getTime()<CUTOFF())return;const k=dkey(t);n++;
+    for(const[key,i]of Object.entries(I)){if(i<0)continue;let v=num(r[i]);if(v==null)continue;const hd=h[i].toLowerCase();
+      if(key==="sleep"){v=/sec|_duration/.test(hd)||v>1440?v/60:/\(h|hour|\[hr\]/.test(hd)||v<=24?v*60:v}
+      hset(k,key,Math.round(v*10)/10,src)}});
+  return{n,kind:`${src} daily data`}}
+/* -- Apple Health export (streamed: the file can be several GB unpacked) -- */
+function AH(){const st={day:{},wk:[],inWk:null,routes:{},cut:CUTOFF()};
+  const add=(map,day,src,v)=>{const m=(map[day]??={});m[src]=(m[src]||0)+v};
+  const attrs=l=>{const o={};l.replace(/(\w+)="([^"]*)"/g,(_,k,v)=>{o[k]=v});return o};
+  st.line=l=>{if(st.inWk){st.inWk.lines.push(l);if(l.includes("</Workout>")){st.wk.push(st.inWk);st.inWk=null}return}
+    if(l.includes("<Workout ")){const a=attrs(l);if(Date.parse(pdate(a.startDate))<st.cut)return;st.inWk={a,lines:[]};if(l.includes("/>"))(st.wk.push(st.inWk),st.inWk=null);return}
+    if(!l.includes("<Record "))return;const ty=(l.match(/type="HK\w+?Identifier(\w+)"/)||[])[1];if(!ty||!/^(StepCount|ActiveEnergyBurned|RestingHeartRate|HeartRateVariabilitySDNN|SleepAnalysis|BodyMass)$/.test(ty))return;
+    const a=attrs(l),sd=pdate(a.startDate);if(!sd||sd.getTime()<st.cut)return;const k=dkey(sd),D=(st.day[k]??={steps:{},active:{},sleep:{},rhr:[],hrv:[]});
+    if(ty==="StepCount")add(D,"steps",a.sourceName,+a.value);else if(ty==="ActiveEnergyBurned")add(D,"active",a.sourceName,+a.value*(a.unit==="kJ"?.239:1));
+    else if(ty==="RestingHeartRate")D.rhr.push(+a.value);else if(ty==="HeartRateVariabilitySDNN")D.hrv.push(+a.value);
+    else if(ty==="BodyMass")st.mass=[sd.getTime(),+a.value*(a.unit==="lb"?.4536:1)];
+    else if(ty==="SleepAnalysis"&&/Asleep/.test(a.value)){const ed=pdate(a.endDate),wake=dkey(ed),W=(st.day[wake]??={steps:{},active:{},sleep:{},rhr:[],hrv:[]});W.sleep[a.sourceName]=(W.sleep[a.sourceName]||0)+(ed-sd)/60000}};
+  st.finish=()=>{let days=0,acts=0;const mx=o=>{const v=Object.values(o);return v.length?Math.max(...v):null},avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,srcOf=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0]?.[0];
+    for(const[k,D]of Object.entries(st.day)){days++;const s=mx(D.steps);hset(k,"steps",s&&Math.round(s),srcOf(D.steps)||"Apple Health");hset(k,"active",mx(D.active)&&Math.round(mx(D.active)),"Apple Health");
+      hset(k,"rhr",avg(D.rhr)&&Math.round(avg(D.rhr)),"Apple Health");hset(k,"hrv",avg(D.hrv)&&Math.round(avg(D.hrv)),"Apple Health");const sl=mx(D.sleep);if(sl)hset(k,"sleep",Math.round(sl),srcOf(D.sleep))}
+    for(const w of st.wk){const a=w.a,ty=(a.workoutActivityType||"").replace("HKWorkoutActivityType",""),start=pdate(a.startDate).getTime(),dur=(+a.duration||0)*(a.durationUnit==="min"?60:a.durationUnit==="hr"?3600:1);
+      let dist=a.totalDistance?+a.totalDistance*(a.totalDistanceUnit==="mi"?1609.34:a.totalDistanceUnit==="m"?1:1000):0,kc=+a.totalEnergyBurned||0,route=null,hrA=null,hrM=null;
+      w.lines.forEach(l=>{const b=attrs(l);if(l.includes("<WorkoutStatistics")){if(/Distance/.test(b.type)&&b.sum)dist=+b.sum*(b.unit==="mi"?1609.34:b.unit==="m"?1:1000);if(/ActiveEnergy/.test(b.type)&&b.sum)kc=+b.sum*(b.unit==="kJ"?.239:1);if(/HeartRate/.test(b.type)){hrA=Math.round(+b.average)||null;hrM=Math.round(+b.maximum)||null}}if(l.includes("<FileReference"))route=b.path});
+      let pts=[];const rt=route&&st.routes[route.replace(/^\//,"")];if(rt){const doc=new DOMParser().parseFromString(rt,"application/xml");pts=[...doc.getElementsByTagName("trkpt")].map(n=>[+n.getAttribute("lat"),+n.getAttribute("lon"),(Date.parse(n.getElementsByTagName("time")[0]?.textContent)-start)/1000,num(n.getElementsByTagName("ele")[0]?.textContent)])}
+      const nice=ty.replace(/([a-z])([A-Z])/g,"$1 $2").replace("Traditional Strength Training","Strength training").replace("Functional Strength Training","Functional strength");
+      if(addActivity({type:WTYPE(ty),name:`${nice} (${a.sourceName||"Apple Health"})`,start,pts,dist,el:dur,kcal:kc,avgHr:hrA,maxHr:hrM,src:a.sourceName||"Apple Health"})>0)acts++}
+    if(st.mass&&Date.now()-st.mass[0]<30*864e5)S.profile.w=Math.round(st.mass[1]*10)/10;return{days,acts}};
+  return st}
+async function streamLines(file,onLine,onProg){const td=new TextDecoder();let rest="",read=0;const r=file.stream().getReader();for(;;){const{done,value}=await r.read();if(done)break;read+=value.length;const s=rest+td.decode(value,{stream:true}),parts=s.split("\n");rest=parts.pop();parts.forEach(onLine);onProg&&onProg(read/file.size)}if(rest)onLine(rest)}
+function prog(t){const el=$("#impProg");if(t==null){el.classList.remove("on");return}el.classList.add("on");el.textContent=t}
+async function importZip(file){const ff=window.fflate;if(!ff){toast("Unzip library missing");return{}}const ah=AH(),small=[],res={acts:0,days:0,ah:false};let xmlBuf="",td=null;
+  await new Promise(async(resolve,reject)=>{const uz=new ff.Unzip(f=>{const nm=f.name,low=nm.toLowerCase();
+      if(/export\.xml$/.test(low)&&!/cda/.test(low)){res.ah=true;td=new TextDecoder();f.ondata=(e,chunk,fin)=>{if(e)return;const s=xmlBuf+td.decode(chunk,{stream:!fin}),parts=s.split("\n");xmlBuf=fin?"":parts.pop();parts.forEach(ah.line);if(fin&&xmlBuf)ah.line(xmlBuf)};f.start();return}
+      const want=/workout-routes\/.*\.gpx$/.test(low)?(()=>{const m=low.match(/(\d{4}-\d{2}-\d{2})/);return!m||Date.parse(m[1])>=CUTOFF()})():/\.(gpx|tcx|fit)(\.gz)?$|\.csv$/.test(low)&&!/electrocardiogram|apple_health_export\/.*\.csv/.test(low);
+      if(!want)return;const ch=[];f.ondata=(e,c,fin)=>{if(e)return;ch.push(c);if(fin){const out=new Uint8Array(ch.reduce((s,x)=>s+x.length,0));let o=0;ch.forEach(x=>{out.set(x,o);o+=x.length});small.push([nm,out])}};f.start()});
+    uz.register(ff.UnzipInflate);const r=file.stream().getReader();let read=0;try{for(;;){const{done,value}=await r.read();if(done){uz.push(new Uint8Array(0),true);break}read+=value.length;uz.push(value);prog(`Reading ${file.name}… ${Math.round(read/file.size*100)}%`);await new Promise(z=>setTimeout(z,0))}}catch(e){reject(e)}resolve()});
+  small.filter(([n])=>/workout-routes/.test(n)).forEach(([n,b])=>{ah.routes[n.replace(/^.*?(workout-routes\/)/,"$1")]=new TextDecoder().decode(b)});
+  if(res.ah){prog("Adding up your Apple Health data…");const r=ah.finish();res.days+=r.days;res.acts+=r.acts}
+  for(const[n,b]of small){if(/workout-routes/.test(n))continue;const r=await importOne(n.split("/").pop(),b);res.acts+=r.acts||0;res.days+=r.days||0}return res}
+async function importOne(name,bytes){let low=name.toLowerCase();if(low.endsWith(".gz")){try{bytes=window.fflate.gunzipSync(bytes)}catch(e){return{}}low=low.slice(0,-3);name=name.slice(0,-3)}
+  const txt=()=>new TextDecoder().decode(bytes);
+  if(low.endsWith(".fit"))return{acts:parseFIT(bytes,name)>0?1:0};if(low.endsWith(".gpx"))return{acts:parseGPX(txt(),name)>0?1:0};if(low.endsWith(".tcx"))return{acts:parseTCX(txt(),name)>0?1:0};
+  if(low.endsWith(".csv")){const r=importCSV(txt(),name);return/workouts/.test(r.kind||"")?{acts:r.n}:{days:r.n}}return{}}
+async function importFiles(files){let acts=0,days=0,bad=0;try{for(const f of files){const low=f.name.toLowerCase();prog(`Reading ${f.name}…`);
+    if(low.endsWith(".zip")){const r=await importZip(f);acts+=r.acts;days+=r.days;if(!r.acts&&!r.days)bad++}
+    else if(low.endsWith(".xml")&&f.size>2e6||/export\.xml$/.test(low)){const ah=AH();await streamLines(f,ah.line,p=>prog(`Reading Apple Health… ${Math.round(p*100)}%`));const r=ah.finish();acts+=r.acts;days+=r.days}
+    else{const r=await importOne(f.name,new Uint8Array(await f.arrayBuffer()));acts+=r.acts||0;days+=r.days||0;if(!r.acts&&!r.days)bad++}}}
+  catch(e){toast("Couldn't read that file — try exporting it again");console.error(e)}
+  prog(null);syncHealthToDays();save();render();toast(acts||days?`Imported ${days?days+" days of health data":""}${acts&&days?" and ":""}${acts?acts+" workouts":""} ✓`:bad?"Nothing new found in those files":"Already up to date ✓")}
+function syncHealthToDays(){for(const[k,h]of Object.entries(H().days)){if(Date.parse(k)<CUTOFF())continue;const d=day(k);if(h.steps&&h.steps>d.steps)d.steps=h.steps;if(h.sleep&&d.sleep==null)d.sleep=Math.round(h.sleep/6)/10}}
+document.addEventListener("change",async e=>{const t=e.target;if(t.dataset&&t.dataset.imp!==undefined&&t.files.length){await importFiles([...t.files]);t.value=""}});
+/* -- health card on Home -- */
+const lastHealth=k=>{const ds=Object.keys(H().days).sort();for(let i=ds.length-1;i>=0;i--){const v=H().days[ds[i]][k];if(v!=null)return{v,date:ds[i],src:H().days[ds[i]].src?.[k]}}return null};
+const lastCycle=()=>{const r=lastHealth("rec");return r&&(new Date(TODAY+"T00:00")-new Date(r.date+"T00:00"))/864e5<=1?{rec:r.v,src:r.src}:null};
+function recoveryNote(){const c=lastCycle();return c&&c.rec<34?` · ${c.src||"Tracker"} recovery ${c.rec}% — go lighter today`:""}
+function renderWhoop(){const el=$("#whoopCard"),has=Object.keys(H().days).length;if(!has){el.style.display="none";return}el.style.display="";
+  const rec=lastHealth("rec"),hrv=lastHealth("hrv"),rhr=lastHealth("rhr"),sl=lastHealth("sleep"),st=H().days[TODAY]?.steps,srcs=Object.keys(H().src),col2=!rec?"var(--mute)":rec.v>=67?"var(--mint)":rec.v>=34?"var(--gold)":"var(--hot)",C=2*Math.PI*30;
+  const ago=x=>{if(!x)return"";const a=Math.round((new Date(TODAY+"T00:00")-new Date(x.date+"T00:00"))/864e5);return a<=0?"":a===1?" · yesterday":` · ${a}d ago`};
+  const recNow=lastCycle();
+  el.innerHTML=`<div class="row between"><h3>Health</h3><label class="small" style="margin:0;color:var(--hot);cursor:pointer">Update<input type="file" multiple hidden data-imp accept=".zip,.xml,.csv,.fit,.gz,.gpx,.tcx"></label></div>
+   <div class="recov">${rec?`<svg class="ring2" viewBox="0 0 74 74"><circle cx="37" cy="37" r="30" fill="none" stroke="var(--track)" stroke-width="8"/><circle cx="37" cy="37" r="30" fill="none" stroke="${col2}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-rec.v/100)}" transform="rotate(-90 37 37)"/><text x="37" y="42" text-anchor="middle" fill="var(--ink)" font-size="16" font-weight="800">${Math.round(rec.v)}%</text></svg>`:`<svg class="ring2" viewBox="0 0 74 74"><circle cx="37" cy="37" r="30" fill="none" stroke="var(--track)" stroke-width="8"/><text x="37" y="43" text-anchor="middle" fill="var(--mute)" font-size="20">♥</text></svg>`}
+   <div class="g2" style="gap:6px"><div><span class="lbl">HRV</span><br><b class="num">${hrv?Math.round(hrv.v)+" ms":"–"}</b><span class="small mute">${ago(hrv)}</span></div><div><span class="lbl">Resting HR</span><br><b class="num">${rhr?Math.round(rhr.v)+" bpm":"–"}</b><span class="small mute">${ago(rhr)}</span></div>
+   <div><span class="lbl">Sleep</span><br><b class="num">${sl?Math.floor(sl.v/60)+"h "+String(Math.round(sl.v%60)).padStart(2,"0")+"m":"–"}</b><span class="small mute">${ago(sl)}</span></div><div><span class="lbl">Steps today</span><br><b class="num">${st?st.toLocaleString():"–"}</b></div></div></div>
+   ${recNow?`<p class="small" style="margin:10px 0 0;color:${col2}">${recNow.src||"Tracker"} ${/Oura/.test(recNow.src)?"readiness":"recovery"} ${Math.round(recNow.rec)}% — ${recNow.rec>=67?"a good day to train hard.":recNow.rec>=34?"train normally, don't max out.":"today's plan switched to an easy recovery day."}</p>`:""}
+   <p class="small mute" style="margin:8px 0 0">From: ${esc(srcs.join(", ")||"imports")}</p>`}
+
+/* ---------- TRACKER GUIDE ---------- */
+const AHX="Then in the iPhone <b>Health</b> app tap your profile picture → <b>Export All Health Data</b> → Save to Files, and import <b>export.zip</b> here. The first export can take a few minutes.";
+const DEVICES=[["Apple Watch / iPhone",`Your watch already writes to Apple Health. ${AHX}`],
+ ["WHOOP",`<b>Option 1:</b> in the WHOOP app turn on the Apple Health integration. ${AHX}<br><b>Option 2:</b> WHOOP app → More → App Settings → <b>Data Export</b>. Download the ZIP from the email and import it here as it is.`],
+ ["Garmin",`In Garmin Connect, turn on the <b>Apple Health</b> connection (connected apps). ${AHX}<br>For full-detail GPS and heart rate: on the Garmin Connect website open an activity → ⚙ → <b>Export Original</b> and import the .zip/.fit file.`],
+ ["Fitbit / Pixel Watch",`In the <b>Google Health</b> app (v5.05+) tap your profile → <b>Partner apps</b> → Apple Health. ${AHX}`],
+ ["Oura Ring",`In the Oura app turn on <b>Apple Health</b> sync. ${AHX}<br>For readiness scores, export CSV from your Oura account on the web and import it here.`],
+ ["Amazfit (Zepp)",`In the Zepp app link <b>Apple Health</b> under your account's third-party connections. ${AHX}`],
+ ["Xiaomi / Mi Band",`In the Mi Fitness app connect <b>Apple Health</b>. ${AHX}`],
+ ["Huawei",`In the Huawei Health app connect <b>Apple Health</b>. ${AHX}`],
+ ["Polar",`In Polar Flow connect <b>Apple Health</b>. ${AHX}<br>Or export a session as TCX/GPX from flow.polar.com and import it.`],
+ ["COROS / Suunto / Wahoo",`Connect Apple Health in your tracker's app. ${AHX}<br>Or export any activity as a <b>.fit</b> or .gpx file and import it.`],
+ ["Strava (any device)",`On strava.com: Settings → My Account → <b>Download or Delete Your Account</b> → Request your archive. Import the ZIP from the email; Stride picks up every GPX, FIT and TCX inside.`],
+ ["Samsung Galaxy Watch",`Samsung Health doesn't send data to Apple Health on iPhone. If you sync your watch to Strava, use the <b>Strava</b> option instead.`],
+ ["Other",`Any app that exports <b>GPX, TCX, FIT</b> (activities) or <b>CSV</b> (daily steps, sleep, heart rate) works — just import the file.`]];
+function renderDevices(){const s=$("#devSel");if(!s.options.length)s.innerHTML=DEVICES.map(([n],i)=>`<option value="${i}">${esc(n)}</option>`).join("");s.value=S.device??0;$("#devHow").innerHTML=DEVICES[+s.value][1]}
+$("#devSel").addEventListener("change",()=>{S.device=+$("#devSel").value;save();renderDevices()});
 
 /* ---------- PROFILE ---------- */
 const PF=[["#pName","name"],["#pSex","sex"],["#pAge","age"],["#pH","h"],["#pW","w"],["#pGoal","goal"],["#pAct","act"],["#pDiet","diet"],["#pEq","eq"]];
-function renderProfile(){const T=targets();PF.forEach(([id,k])=>{if(document.activeElement!==$(id))$(id).value=S.profile[k]});
+function renderProfile(){renderDevices();const T=targets();PF.forEach(([id,k])=>{if(document.activeElement!==$(id))$(id).value=S.profile[k]});
   $("#hdrName").textContent=S.profile.name||"Profile";
   $("#targets").innerHTML=`<h3>Daily targets</h3><ul class="list">${[["Calories",`${T.kcal.toLocaleString()} kcal`],["Protein",`${T.protein} g`],["Water",`${T.water} glasses`],["Steps",T.steps.toLocaleString()],["Sleep","7–9 h"],["Maintenance",`${T.tdee.toLocaleString()} kcal`]].map(([a,b])=>`<li><span>${a}</span><b class="num">${b}</b></li>`).join("")}</ul><p class="small mute" style="margin:8px 0 0">Estimates (Mifflin–St Jeor). Not medical advice.</p>`}
 
@@ -769,7 +874,7 @@ for(const[id,k]of[["#inWeight","weight"],["#inSleep","sleep"],["#inSteps","steps
 $("#pf").addEventListener("submit",e=>{e.preventDefault();PF.forEach(([id,k])=>S.profile[k]=$(id).value);commit();$("#sProfile").classList.remove("on");toast("Profile saved ✓")});
 $("#bkLoad").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.profile||!d.days)throw 0;S=Object.assign(S,d);commit();toast("Backup restored ✓")}catch(x){toast("That file isn't a Stride backup")}});
 window.addEventListener("beforeunload",e=>{if(R.state!=="idle"){e.preventDefault();e.returnValue=""}});
-const resumed=restoreLive();if(resumed)location.hash="record";restorePl();
+syncHealthToDays();const resumed=restoreLive();if(resumed)location.hash="record";restorePl();
 if(!S.profile.name&&!resumed)setTimeout(()=>{$("#sProfile").classList.add("on");toast("Set up your profile first")},400);
 route();
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
