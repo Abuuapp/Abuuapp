@@ -1,5 +1,5 @@
 // Stride offline cache: app shell works without internet; map tiles need a connection.
-const CACHE = "stride-v4";
+const CACHE = "stride-v5";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./leaflet/leaflet.js", "./leaflet/leaflet.css", "./lib/fflate.js", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
