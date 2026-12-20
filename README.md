@@ -30,6 +30,10 @@ It's a web app you add to your home screen. It needs to be hosted on an **https*
 - **Maps need internet.** The rest of the app works offline once it has opened.
 - **Prices** are approximate. Tap any price in the Budget tab to change it to what you pay.
 
+## What's new in v15
+
+- Food log simplified: plain-language daily summary (kcal eaten/left and protein to go with progress bars), search-first adding with big tap targets, one-tap common foods for the time of day, today's list grouped with − / + quantity buttons, no portion selector maths, and Body/7-day stats collapsed out of the way.
+
 ## What's new in v14
 
 - Food snap is worldwide: auto-detect reads your city and country anywhere, switches shop names/addresses/map links to that city, online buy links to local stores (Blinkit/BigBasket in India, Walmart/Instacart in the US, Tesco in the UK, Carrefour in the Gulf, FairPrice in Singapore, Woolworths in Australia, and more), and ingredient costs to local currency.
