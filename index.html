@@ -206,7 +206,7 @@ nav.tabs a.rec{color:var(--ink)}nav.tabs a.rec span.dotc{width:44px;height:44px;
   <div class="rtgrid"><button class="rt" data-rt="wu"><b>Warm-up</b><span>Before any workout · 3 min</span></button><button class="rt" data-rt="cd"><b>Cool-down stretches</b><span>After any workout · 5 min</span></button><button class="rt" data-rt="rwu"><b>Running warm-up</b><span>Before a run or ride · 6 min</span></button><button class="rt" data-rt="rcd"><b>Running cool-down</b><span>After a run or ride · 7 min</span></button></div>
   <h3 style="margin:18px 0 0">Programs</h3>
   <div id="progList"></div>
-  <p class="small mute">Exercise photos: free-exercise-db dataset. Stop if anything hurts, and check with a doctor before starting hard training.</p>
+  <p class="small mute">Stride v19 · Exercise photos: free-exercise-db dataset. Stop if anything hurts, and check with a doctor before starting hard training.</p>
 </section>
 
 <!-- RECORD -->
@@ -1681,7 +1681,13 @@ window.addEventListener("beforeunload",e=>{if(R.state!=="idle"){e.preventDefault
 syncHealthToDays();const resumed=restoreLive();if(resumed)location.hash="record";restorePl();
 if(!S.profile.name&&!resumed)setTimeout(()=>{$("#sProfile").classList.add("on");toast("Set up your profile first")},400);
 route();
-if("serviceWorker"in navigator&&location.protocol==="https:"){let hadController=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController)toast("Stride updated ✓");hadController=true});navigator.serviceWorker.register("sw.js").catch(()=>{})}
+if("serviceWorker"in navigator&&location.protocol==="https:"){
+  let hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(hadController&&!sessionStorage.getItem("stride-reloaded")){sessionStorage.setItem("stride-reloaded","1");location.reload()}
+    hadController=true});
+  navigator.serviceWorker.register("sw.js").then(reg=>{reg.update();
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)reg.update()})}).catch(()=>{})}
 }
 </script>
 </body></html>

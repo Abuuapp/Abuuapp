@@ -30,6 +30,10 @@ It's a web app you add to your home screen. It needs to be hosted on an **https*
 - **Maps need internet.** The rest of the app works offline once it has opened.
 - **Prices** are approximate. Tap any price in the Budget tab to change it to what you pay.
 
+## What's new in v19
+
+- Updates now apply themselves: Stride checks for a new version every time it is opened/foregrounded and reloads once when one lands, so new features (like creatine) appear without manual cache clearing. Version label shown in Workouts.
+
 ## What's new in v18
 
 - Creatine added: searchable in the food log (5 g, 0 kcal), in market prices (plain monohydrate, ~₹9/day), and a daily "tap when you take creatine" button with streak in Today's food.
