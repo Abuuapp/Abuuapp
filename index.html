@@ -206,7 +206,7 @@ nav.tabs a.rec{color:var(--ink)}nav.tabs a.rec span.dotc{width:44px;height:44px;
   <div class="rtgrid"><button class="rt" data-rt="wu"><b>Warm-up</b><span>Before any workout · 3 min</span></button><button class="rt" data-rt="cd"><b>Cool-down stretches</b><span>After any workout · 5 min</span></button><button class="rt" data-rt="rwu"><b>Running warm-up</b><span>Before a run or ride · 6 min</span></button><button class="rt" data-rt="rcd"><b>Running cool-down</b><span>After a run or ride · 7 min</span></button></div>
   <h3 style="margin:18px 0 0">Programs</h3>
   <div id="progList"></div>
-  <p class="small mute">Stride v22 · Exercise photos: free-exercise-db dataset. Stop if anything hurts, and check with a doctor before starting hard training.</p>
+  <p class="small mute">Stride v23 · Exercise photos: free-exercise-db dataset. Stop if anything hurts, and check with a doctor before starting hard training.</p>
 </section>
 
 <!-- RECORD -->
@@ -786,7 +786,7 @@ const RECIPES=[
  [["Lettuce / cabbage, cucumber, tomato, carrot",400,"g","veg",30],["Boiled egg / paneer / chickpeas",150,"g","egg",25],["Lemon + olive oil",2,"tbsp","veg",15],["Roasted seeds / peanuts",30,"g","kirana",8]],
  ["Chop vegetables; add protein of choice.","Whisk lemon, oil, salt, pepper; toss just before eating.","Top with seeds for crunch."]],
 ];
-const SNAP={clf:null,busy:false,cur:null,serv:2};
+const SNAP={clf:null,busy:false,cur:null,serv:2,eat:1};
 function snapStatus(t){const el=$("#snapStatus");if(el)el.textContent=t}
 async function snapModel(){
   if(SNAP.clf)return SNAP.clf;
@@ -845,7 +845,10 @@ function showRecipe(r,ranked){
      <a class="btn" style="text-align:center;text-decoration:none;color:var(--ink)" href="${yt}" target="_blank" rel="noopener">▶ Cooking video</a>
      <button class="btn" id="snapCopy">Copy shopping list</button>
    </div>
-   <button class="btn go wide" id="snapLog" style="margin-top:10px;min-height:50px">Log 1 serving (${r[2]} kcal · ${r[3]} g protein)</button>
+   <div class="lbl" style="margin-top:14px">How much did you eat?</div>
+   <div class="portion" role="group" aria-label="Portion eaten">${[[0.5,"½ plate"],[1,"1 plate"],[1.5,"1½ plates"],[2,"2 plates"]].map(([n,l])=>`<button data-eat="${n}" class="${SNAP.eat===n?"on":""}">${l}</button>`).join("")}</div>
+   <button class="btn go wide" id="snapLog" style="margin-top:10px;min-height:54px;font-size:17px">＋ Add to today · ${Math.round(r[2]*SNAP.eat)} kcal · ${Math.round(r[3]*SNAP.eat)} g protein</button>
+   <p class="small mute" style="margin:8px 0 0">Stride recognises the dish from your photo and uses its standard serving. A photo can't weigh your portion, so pick how much you ate — the calories and protein scale with it.</p>
    <p class="small mute" style="margin:8px 0 0">Prices are approx. retail for the quantity used, converted from Indian prices — your local prices will vary, and buying full packs costs more the first time. Calories are per serving estimates.</p>`;
   $("#snapOut").scrollIntoView({behavior:"smooth",block:"nearest"})}
 function snapCopyList(){
@@ -1422,6 +1425,7 @@ document.addEventListener("click",ev=>{
     if(!CITIES[c])return;S.city=c;S.countryCode="in";save();paintCity();snapStatus("Shopping city: "+CITIES[c].n+" — addresses and map links updated.");
     if(SNAP.cur)showRecipe(SNAP.cur,SNAP.ranked);return}
   const dishBtn=ev.target.closest("[data-dish]");if(dishBtn){const r=RECIPES.find(x=>x[0]===dishBtn.dataset.dish);if(r)showRecipe(r,SNAP.ranked);return}
+  const eatBtn=ev.target.closest("[data-eat]");if(eatBtn){SNAP.eat=+eatBtn.dataset.eat;if(SNAP.cur)showRecipe(SNAP.cur,SNAP.ranked);return}
   const servBtn=ev.target.closest("[data-serv]");if(servBtn){SNAP.serv=+servBtn.dataset.serv;if(SNAP.cur)showRecipe(SNAP.cur,SNAP.ranked);return}
   if(ev.target.closest("#creatineBtn")){const d=day();d.creatine=!d.creatine;commit();toast(d.creatine?"Creatine done ✓ 5 g":"Creatine unticked");return}
   const sp=ev.target.closest("[data-spot]");if(sp){const k=sp.dataset.spot;SPOT.feats.has(k)?SPOT.feats.delete(k):SPOT.feats.add(k);paintSpot();return}
@@ -1434,7 +1438,9 @@ document.addEventListener("click",ev=>{
   const fp=ev.target.closest("[data-foodplus]");if(fp){const f=day().food[+fp.dataset.foodplus];if(f){day().food.push({...f});commit();toast("Added one more ✓")}return}
   const fm=ev.target.closest("[data-foodminus]");if(fm){const i=+fm.dataset.foodminus,removed=day().food.splice(i,1)[0];commit();toast("Removed one","Undo",()=>{day().food.splice(i,0,removed);commit()});return}
   if(ev.target.closest("#snapCopy")){snapCopyList();return}
-  if(ev.target.closest("#snapLog")){const r=SNAP.cur;if(r){addFood({n:r[0]+" (home)",k:r[2],p:r[3],r:Math.round(r[5].reduce((s,x)=>s+x[4],0)/2)});commit();toast("Logged ✓ "+r[0])}return}
+  if(ev.target.closest("#snapLog")){const r=SNAP.cur;if(r){const e=SNAP.eat||1;
+    addFood({n:r[0]+(e===1?" (home)":` (${e===0.5?"½ plate":e+" plates"})`),k:Math.round(r[2]*e),p:Math.round(r[3]*e),r:Math.round(r[5].reduce((s,x)=>s+x[4],0)/2*e)});
+    commit();toast(`Added ✓ ${r[0]} · ${Math.round(r[2]*e)} kcal · ${Math.round(r[3]*e)} g protein`)}return}
   if(ev.target.closest("#snapPickGo")){const r=RECIPES.find(x=>x[0]===$("#snapPick").value);if(r){SNAP.ranked=null;showRecipe(r,null)}return}
   const demo=ev.target.closest(".ph.demo");if(demo){demo.classList.toggle("paused");const pl=demo.querySelector(".dplay");if(pl)pl.textContent=demo.classList.contains("paused")?"▶ Play":"❚❚ Pause";return}
   const locBtn=ev.target.closest("[data-loc]");if(locBtn){S.loc=locBtn.dataset.loc;save();renderWork();toast("Training at: "+LOCS[S.loc].n);return}
