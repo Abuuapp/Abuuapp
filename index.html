@@ -241,6 +241,17 @@ nav.tabs a.rec{color:var(--ink)}nav.tabs a.rec span.dotc{width:44px;height:44px;
 <!-- FOOD -->
 <section class="view" id="v-food">
   <div class="seg"><a href="#food" data-seg="food">Food log</a><a href="#budget" data-seg="budget">Budget &amp; shops</a></div>
+  <div class="card" id="snapCard">
+    <div class="row between"><h3 style="margin:0">📸 Food snap</h3><span class="pill">On your phone only</span></div>
+    <p class="small mute" style="margin:8px 0">Upload a <b>photo or video</b> of a dish — or a cooking video — and Stride guesses what it is, then gives you the recipe, where to buy the ingredients in Mysuru with approx. cost, and how to cook it step by step.</p>
+    <label class="btn go wide" style="margin:0;color:#fff;min-height:52px;font-size:16px">Upload food photo / video<input type="file" id="snapFile" accept="image/*,video/*" hidden></label>
+    <p class="small mute" id="snapStatus" style="margin:8px 0 0">First use downloads the on-device food model (about 55 MB), so use Wi-Fi. After that it works offline and your photo/video never leaves this phone.</p>
+    <div id="snapPrev"></div>
+    <div id="snapOut"></div>
+    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:650">Or pick a dish yourself</summary>
+      <div class="g2" style="margin-top:8px"><select id="snapPick" aria-label="Pick a dish"></select><button class="btn" id="snapPickGo">Show recipe</button></div>
+    </details>
+  </div>
   <div class="card"><div class="row between"><h3>Today</h3><span class="pill num" id="fTot">–</span></div><div id="fToday"></div></div>
   <div class="card"><h3>Add food</h3>
     <div id="quickFoods"></div>
@@ -510,6 +521,193 @@ function renderInsights(){const box=$("#insights");if(!box)return;const keys=[..
 function searchFoods(){const q=$("#fSearch").value.trim().toLowerCase(),r=FOODS.filter(f=>okDiet(f.d)&&(!q||f.n.toLowerCase().includes(q))).slice(0,q?15:6);
   $("#fResults").innerHTML=r.length?r.map(f=>`<li><span>${esc(f.n)}<br><span class="small mute num">${Math.round(f.k*portion)} kcal · ${Math.round(f.p*portion)} g P · ~${rs(f.r*portion)}</span></span><button class="btn sm" data-food="${esc(f.n)}">Add${portion===1?"":portion===0.5?" ½":" ×2"}</button></li>`).join(""):`<li class="mute">No match — use Custom food.</li>`}
 const addFood=(f,mult=1)=>day().food.push({n:mult===1?f.n:`${f.n} (${mult===0.5?"½":"×2"})`,k:Math.round(f.k*mult),p:Math.round(f.p*mult),r:Math.round((f.r||0)*mult)});
+
+/* ---------- FOOD SNAP: photo/video -> recipe ---------- */
+// [name, classifier prompt, kcal/serving, protein g/serving, minutes,
+//  ingredients for 2 servings: [item, qty, unit, shop, approx ₹ for that qty], steps]
+const SHOPN={veg:"HOPCOMS / Devaraja Market",dairy:"Nandini milk booth",meat:"Local meat shop",fish:"Fish stalls, Devaraja Market",egg:"Egg centre / Devaraja Market",kirana:"Kirana / wholesale shop",super:"Smart Bazaar / supermarket"};
+const RECIPES=[
+["Chicken biryani","a photo of chicken biryani, Indian spiced rice with chicken pieces",620,32,60,
+ [["Basmati rice",300,"g","kirana",36],["Chicken curry cut",500,"g","meat",140],["Curd",150,"g","dairy",10],["Onions",3,"pc","veg",15],["Tomatoes",2,"pc","veg",12],["Ginger-garlic paste",2,"tbsp","kirana",8],["Biryani masala + whole spices",2,"tbsp","kirana",15],["Mint + coriander",1,"bunch","veg",10],["Ghee / oil",3,"tbsp","kirana",18],["Saffron milk / turmeric milk",60,"ml","dairy",4]],
+ ["Marinate chicken 30 min in curd, ginger-garlic, biryani masala, salt and half the fried onions.","Soak basmati 30 min. Boil in salted water with whole spices till 70% done; drain.","Cook marinated chicken in a heavy pot 12–15 min till just done and gravy is thick.","Layer rice over chicken, top with fried onions, mint, coriander, ghee and saffron milk.","Seal lid (dough or tight foil), dum on lowest flame 20 min. Rest 10 min, then mix gently from the sides."]],
+["Veg biryani","a photo of vegetable biryani, Indian spiced rice with mixed vegetables",520,12,50,
+ [["Basmati rice",300,"g","kirana",36],["Mixed vegetables (carrot, beans, peas, cauliflower)",400,"g","veg",25],["Curd",150,"g","dairy",10],["Onions",3,"pc","veg",15],["Paneer (optional)",100,"g","dairy",49],["Biryani masala + whole spices",2,"tbsp","kirana",15],["Mint + coriander",1,"bunch","veg",10],["Ghee / oil",3,"tbsp","kirana",18]],
+ ["Marinate vegetables (and paneer) in curd, masala and salt for 20 min.","Soak rice 30 min, boil with whole spices till 70% done, drain.","Cook vegetables in a heavy pot till just tender and gravy thickens.","Layer rice on top with fried onions, herbs and ghee.","Dum on lowest flame 18 min, rest 10 min, mix gently."]],
+["Masala dosa","a photo of masala dosa, crisp Indian crepe with potato filling and chutney",380,8,35,
+ [["Dosa batter (ready)",500,"ml","super",45],["Potatoes",3,"pc","veg",18],["Onion",1,"pc","veg",5],["Mustard seeds + curry leaves",1,"tsp","kirana",3],["Turmeric + green chilli",1,"tsp","kirana",3],["Oil / ghee",2,"tbsp","kirana",10],["Coconut for chutney",0.5,"pc","veg",15]],
+ ["Boil potatoes, crumble. Temper mustard, curry leaves, chilli, onion; add turmeric, salt, potato. Mash lightly.","Heat a tawa till water sizzles. Pour a ladle of batter, spread thin in circles.","Drizzle oil around edges; cook till golden and crisp — no flipping needed.","Place potato masala in the centre, fold, serve with coconut chutney and sambar."]],
+["Idli + sambar","a photo of idli, soft white steamed rice cakes with sambar",300,9,30,
+ [["Idli batter (ready)",500,"ml","super",45],["Toor dal",80,"g","kirana",12],["Mixed vegetables",200,"g","veg",12],["Tamarind",1,"small ball","kirana",5],["Sambar powder",2,"tbsp","kirana",8],["Mustard seeds + curry leaves",1,"tsp","kirana",3],["Coconut for chutney",0.5,"pc","veg",15]],
+ ["Grease idli moulds, fill ¾ with batter, steam 10–12 min. Rest 2 min before unmoulding.","Pressure-cook dal soft. Boil vegetables in tamarind water with sambar powder and salt.","Add dal, simmer 5 min. Temper mustard, curry leaves, dry chilli in oil; pour over.","Serve idlis with hot sambar and coconut chutney."]],
+["Paneer butter masala","a photo of paneer butter masala, cottage cheese cubes in creamy orange tomato gravy",450,19,35,
+ [["Paneer",250,"g","dairy",121],["Tomatoes",4,"pc","veg",20],["Onion",1,"pc","veg",5],["Butter",2,"tbsp","dairy",20],["Fresh cream / milk",100,"ml","dairy",12],["Cashews",10,"pc","kirana",15],["Ginger-garlic paste",1,"tbsp","kirana",5],["Kashmiri chilli + garam masala",2,"tsp","kirana",6],["Kasuri methi",1,"tsp","kirana",3]],
+ ["Blend tomatoes, onion, cashews, ginger-garlic into a smooth puree.","Melt butter, cook puree 10–12 min till oil separates and colour deepens.","Add chilli powder, salt, a pinch of sugar; simmer 3 min.","Add paneer cubes and cream; simmer gently 4 min (don't boil hard).","Finish with garam masala and crushed kasuri methi. Serve with chapati or jeera rice."]],
+["Butter chicken","a photo of butter chicken, creamy orange chicken curry",560,34,45,
+ [["Chicken (boneless)",500,"g","meat",180],["Curd",100,"g","dairy",7],["Tomatoes",4,"pc","veg",20],["Butter",3,"tbsp","dairy",30],["Fresh cream",100,"ml","dairy",18],["Cashews",10,"pc","kirana",15],["Ginger-garlic paste",2,"tbsp","kirana",8],["Kashmiri chilli + garam masala",2,"tbsp","kirana",10]],
+ ["Marinate chicken in curd, ginger-garlic, chilli, salt 30 min. Grill/pan-fry till charred at edges.","Blend tomatoes + cashews. Cook in butter 12 min till thick and glossy.","Add spices, salt, pinch of sugar; blend again if you want it silky.","Add chicken and cream, simmer 6–8 min.","Finish with kasuri methi and a knob of butter."]],
+["Chicken curry","a photo of Indian chicken curry with gravy in a bowl",420,36,40,
+ [["Chicken curry cut",600,"g","meat",168],["Onions",3,"pc","veg",15],["Tomatoes",2,"pc","veg",12],["Ginger-garlic paste",2,"tbsp","kirana",8],["Chicken masala / garam masala",2,"tbsp","kirana",10],["Curd",80,"g","dairy",6],["Oil",3,"tbsp","kirana",12],["Coriander",1,"bunch","veg",5]],
+ ["Brown sliced onions well in oil — this is the base of the gravy.","Add ginger-garlic, then tomatoes; cook till soft and oil separates.","Add masala, salt, curd; cook 3 min.","Add chicken, sear 5 min, add 1 cup hot water, cover and cook 18–20 min.","Garnish coriander. Serve with rice, chapati or ragi mudde."]],
+["Mutton curry","a photo of mutton curry, Indian goat meat curry with dark gravy",520,34,70,
+ [["Mutton curry cut",500,"g","meat",350],["Onions",4,"pc","veg",20],["Tomatoes",2,"pc","veg",12],["Ginger-garlic paste",2,"tbsp","kirana",8],["Meat masala + whole spices",2,"tbsp","kirana",12],["Curd",80,"g","dairy",6],["Oil",3,"tbsp","kirana",12]],
+ ["Brown onions deeply. Add whole spices and ginger-garlic.","Add tomatoes and masala; cook till oil separates.","Add mutton and salt; bhuno (fry) 10 min till it releases and reabsorbs its juices.","Add hot water, pressure-cook 5–6 whistles or simmer covered 50 min till tender.","Rest 10 min; skim excess oil if you like."]],
+["Egg curry","a photo of egg curry, boiled eggs in Indian spiced gravy",340,16,30,
+ [["Eggs",6,"pc","egg",45],["Onions",2,"pc","veg",10],["Tomatoes",2,"pc","veg",12],["Ginger-garlic paste",1,"tbsp","kirana",5],["Egg curry masala / garam masala",2,"tsp","kirana",6],["Oil",2,"tbsp","kirana",8]],
+ ["Boil eggs 10 min, peel, prick lightly and shallow-fry till golden spots appear.","Brown onions, add ginger-garlic, tomatoes and masala; cook till oil separates.","Add 1 cup water, simmer gravy 5 min.","Add eggs, simmer 5 more min so they absorb the gravy."]],
+["Egg bhurji","a photo of egg bhurji, Indian spiced scrambled eggs",300,19,15,
+ [["Eggs",6,"pc","egg",45],["Onion",1,"pc","veg",5],["Tomato",1,"pc","veg",6],["Green chilli + coriander",1,"pc","veg",3],["Turmeric + pav bhaji / garam masala",1,"tsp","kirana",3],["Butter / oil",1,"tbsp","dairy",10]],
+ ["Sauté onion and chilli in butter till soft; add tomato and spices, cook 2 min.","Beat eggs with salt; pour in on low-medium heat.","Stir slowly, folding, till just set and still soft — don't overcook.","Top with coriander; serve with chapati or pav."]],
+["Omelette","a photo of a plain omelette on a plate",220,14,10,
+ [["Eggs",4,"pc","egg",30],["Onion + tomato + chilli",1,"pc","veg",8],["Milk",2,"tbsp","dairy",2],["Butter / oil",1,"tbsp","dairy",10]],
+ ["Beat eggs with milk, salt and pepper till frothy.","Pour into a hot buttered pan; sprinkle onion, tomato, chilli.","When edges set, fold in half and slide out while the centre is still soft."]],
+["Dal tadka","a photo of dal tadka, yellow lentils with tempering in a bowl",280,13,30,
+ [["Toor dal (or moong dal)",200,"g","kirana",30],["Onion + tomato",2,"pc","veg",11],["Garlic",6,"cloves","veg",5],["Ghee",2,"tbsp","dairy",24],["Cumin + dry red chilli",1,"tsp","kirana",3],["Turmeric + hing",0.5,"tsp","kirana",2]],
+ ["Pressure-cook dal with turmeric and salt, 3 whistles; whisk smooth.","Simmer with chopped tomato 5 min; adjust water to pouring consistency.","Tadka: heat ghee, add cumin, garlic slices, dry chilli, hing till garlic is golden.","Pour sizzling tadka over dal. Serve with rice or chapati."]],
+["Rajma","a photo of rajma, kidney bean curry",340,15,45,
+ [["Rajma (dry)",200,"g","kirana",28],["Onions",2,"pc","veg",10],["Tomatoes",3,"pc","veg",15],["Ginger-garlic paste",1,"tbsp","kirana",5],["Rajma masala / garam masala",2,"tsp","kirana",6],["Oil / ghee",2,"tbsp","kirana",10]],
+ ["Soak rajma overnight. Pressure-cook in fresh water with salt, 6–7 whistles, till soft.","Brown onions; add ginger-garlic, tomato puree and masala; cook till oil separates.","Add rajma with its cooking water; simmer 15 min, mashing a few beans to thicken.","Serve over rice with onion and lemon."]],
+["Chole","a photo of chole, chickpea curry",360,14,45,
+ [["Chickpeas (dry)",200,"g","kirana",24],["Onions",2,"pc","veg",10],["Tomatoes",3,"pc","veg",15],["Tea bag (for colour, optional)",1,"pc","kirana",3],["Chole masala",2,"tbsp","kirana",10],["Ginger + green chilli",1,"pc","veg",4]],
+ ["Soak chickpeas overnight; pressure-cook with tea bag and salt, 6 whistles.","Make onion-tomato masala with chole masala; cook till oil separates.","Add chickpeas + cooking water; simmer 15 min, mash a few to thicken.","Finish with ginger juliennes and coriander."]],
+["Sambar","a photo of sambar, South Indian lentil vegetable stew",180,7,35,
+ [["Toor dal",120,"g","kirana",18],["Mixed vegetables (drumstick, carrot, beans)",300,"g","veg",18],["Tamarind",1,"small ball","kirana",5],["Sambar powder",2,"tbsp","kirana",8],["Mustard + curry leaves + dry chilli",1,"tsp","kirana",3],["Jaggery (pinch)",1,"tsp","kirana",2]],
+ ["Cook dal soft; whisk.","Boil vegetables in tamarind water with sambar powder, salt, jaggery till tender.","Add dal, simmer 5 min.","Temper mustard, curry leaves, chilli in oil; pour over."]],
+["Bisi bele bath","a photo of bisi bele bath, Karnataka rice lentil dish",430,13,45,
+ [["Rice",200,"g","kirana",14],["Toor dal",120,"g","kirana",18],["Mixed vegetables",300,"g","veg",18],["Tamarind",1,"small ball","kirana",5],["Bisi bele bath powder",3,"tbsp","kirana",12],["Ghee",2,"tbsp","dairy",24],["Cashews + curry leaves",10,"pc","kirana",15]],
+ ["Pressure-cook rice, dal and vegetables together with turmeric, 3 whistles, till soft and mushy.","Stir in tamarind water, bath powder and salt; simmer 8 min, adding hot water to keep it flowing.","Tadka in ghee: mustard, curry leaves, cashews, dry chilli. Pour over.","Serve hot with a spoon of ghee, boondi or papad and curd."]],
+["Ragi mudde + sambar","a photo of ragi mudde, brown finger millet balls with sambar",380,10,25,
+ [["Ragi flour",200,"g","kirana",12],["Sambar (see sambar recipe)",2,"bowls","kirana",20],["Ghee",1,"tsp","dairy",6]],
+ ["Boil 500 ml water with salt and a tsp of ragi flour slurry.","Rain in the rest of the flour, stirring fast to avoid lumps; cook 4–5 min till glossy and pulling from the sides.","Wet your hands, roll into smooth balls.","Serve with hot sambar — tear, dip, swallow (don't chew the mudde much!)."]],
+["Poha","a photo of poha, flattened rice breakfast with peanuts and lemon",280,6,20,
+ [["Thick poha",200,"g","kirana",16],["Onion + potato",2,"pc","veg",11],["Peanuts",40,"g","kirana",8],["Mustard + curry leaves + green chilli",1,"tsp","kirana",3],["Turmeric + lemon",1,"pc","veg",5]],
+ ["Rinse poha in a strainer, drain and rest 5 min till soft but separate.","Temper mustard, curry leaves, chilli, peanuts; sauté onion and potato till cooked.","Add turmeric, salt, poha; toss gently 2 min.","Finish with lemon juice and coriander."]],
+["Upma","a photo of upma, South Indian semolina breakfast",290,7,20,
+ [["Rava / semolina",200,"g","kirana",14],["Onion + mixed veg",200,"g","veg",12],["Mustard + curry leaves + chilli",1,"tsp","kirana",3],["Ghee / oil",2,"tbsp","kirana",10],["Cashews (optional)",8,"pc","kirana",12]],
+ ["Dry-roast rava till fragrant; keep aside.","Temper mustard, curry leaves, chilli; sauté vegetables.","Add 600 ml hot salted water, boil, then rain in rava stirring constantly.","Cover, steam on low 3 min. Fluff with ghee."]],
+["Paneer bhurji","a photo of paneer bhurji, crumbled paneer scramble",340,20,20,
+ [["Paneer",250,"g","dairy",121],["Onion + tomato + capsicum",2,"pc","veg",16],["Ginger + green chilli",1,"pc","veg",4],["Turmeric + garam masala",1,"tsp","kirana",3],["Butter / oil",1,"tbsp","dairy",10]],
+ ["Sauté onion, ginger, chilli; add tomato and capsicum, cook 3 min.","Add spices and crumbled paneer with salt.","Toss 3–4 min only — paneer toughens if overcooked.","Finish with coriander and a squeeze of lemon."]],
+["Palak paneer","a photo of palak paneer, paneer in green spinach gravy",380,20,35,
+ [["Paneer",250,"g","dairy",121],["Palak (spinach)",400,"g","veg",20],["Onion + tomato",2,"pc","veg",11],["Garlic + ginger",1,"pc","veg",5],["Cream / milk",60,"ml","dairy",8],["Garam masala",1,"tsp","kirana",3]],
+ ["Blanch palak 2 min, shock in cold water, blend with green chilli to a puree.","Sauté garlic, onion, tomato till soft; add spices.","Add palak puree, simmer 4 min (keep it green — don't overcook).","Add paneer and cream; simmer 3 min."]],
+["Soya chunks curry","a photo of soya chunks curry, Indian soy nugget curry",320,28,30,
+ [["Soya chunks (dry)",100,"g","kirana",15],["Onions",2,"pc","veg",10],["Tomatoes",2,"pc","veg",12],["Ginger-garlic paste",1,"tbsp","kirana",5],["Curry masala",2,"tsp","kirana",6],["Curd (optional)",60,"g","dairy",4]],
+ ["Boil soya 5 min, rinse, squeeze dry. Marinate 10 min in curd, masala, salt.","Brown onions; add ginger-garlic, tomatoes, masala; cook till oil separates.","Add soya and 1 cup water; simmer 10 min till it absorbs the gravy.","Serve with rice or chapati — 28 g protein a serving."]],
+["Fish curry","a photo of Indian fish curry with rice",380,32,35,
+ [["Fish (mackerel / sardine / seer)",500,"g","fish",250],["Onion + tomato",3,"pc","veg",16],["Coconut milk / grated coconut",200,"ml","veg",30],["Tamarind / kokum",1,"small ball","kirana",5],["Fish curry masala",2,"tbsp","kirana",10],["Curry leaves + mustard",1,"tsp","kirana",3]],
+ ["Marinate fish with turmeric, chilli, salt 15 min.","Temper mustard and curry leaves; sauté onion, tomato, masala till oil separates.","Add tamarind water, boil 5 min; add coconut milk.","Slide fish in, simmer gently 6–8 min — don't stir hard. Rest 10 min."]],
+["Grilled chicken / tikka","a photo of grilled chicken tikka pieces with char marks",320,42,40,
+ [["Chicken breast / tikka cut",500,"g","meat",225],["Curd (hung)",100,"g","dairy",10],["Ginger-garlic paste",1,"tbsp","kirana",5],["Tikka masala + Kashmiri chilli",2,"tbsp","kirana",10],["Mustard oil / oil",1,"tbsp","kirana",5],["Lemon + onion rings",1,"pc","veg",8]],
+ ["Marinate chicken in hung curd, spices, oil and salt at least 1 hour (overnight is best).","Grill, air-fry or pan-sear on high heat 6–8 min per side till charred edges and cooked through.","Rest 5 min. Serve with onion rings, lemon and mint chutney."]],
+["Veg fried rice","a photo of vegetable fried rice in a bowl",420,9,25,
+ [["Cooked rice (cold, day-old best)",400,"g","kirana",20],["Mixed vegetables (carrot, beans, capsicum, peas)",300,"g","veg",18],["Spring onion + garlic",1,"bunch","veg",8],["Soy sauce + vinegar",2,"tbsp","super",8],["Oil",2,"tbsp","kirana",8]],
+ ["Get a wok/kadai smoking hot with oil; stir-fry garlic and vegetables 3 min, keeping crunch.","Add cold rice, breaking lumps; toss on high heat.","Soy sauce, vinegar, salt, pepper; toss 2 min till slightly smoky.","Top with spring onion greens."]],
+["Hakka noodles","a photo of hakka noodles with vegetables",450,10,25,
+ [["Noodles",200,"g","super",30],["Cabbage, carrot, capsicum, spring onion",300,"g","veg",18],["Garlic + green chilli",1,"pc","veg",4],["Soy sauce + vinegar + chilli sauce",3,"tbsp","super",12],["Oil",2,"tbsp","kirana",8]],
+ ["Boil noodles 1 min less than the pack says; drain, rinse cold, toss in oil.","Stir-fry garlic, chilli and vegetables on high heat 3 min.","Add noodles and sauces; toss 2 min with tongs.","Finish with spring onion greens and pepper."]],
+["Pasta (tomato / white sauce)","a photo of pasta with sauce in a bowl",520,15,30,
+ [["Pasta (penne)",250,"g","super",45],["Tomatoes / milk + flour for white sauce",400,"g","veg",24],["Garlic + onion + capsicum",2,"pc","veg",14],["Cheese (optional)",50,"g","dairy",30],["Mixed herbs + chilli flakes",2,"tsp","super",8],["Olive oil / butter",2,"tbsp","super",20]],
+ ["Boil pasta in salted water till al dente; save a cup of pasta water.","Tomato: cook garlic, onion, tomato puree 10 min. White: butter + flour roux, whisk in milk till thick.","Toss pasta in sauce with pasta water till glossy.","Top with cheese, herbs, chilli flakes."]],
+["Pizza","a photo of a whole pizza with cheese",650,24,60,
+ [["Pizza base / maida for dough",2,"pc","super",60],["Mozzarella",200,"g","dairy",110],["Tomato pizza sauce",150,"g","super",40],["Capsicum, onion, sweet corn",200,"g","veg",20],["Oregano + chilli flakes",2,"tsp","super",8]],
+ ["Spread sauce on base, add vegetables, then a generous layer of mozzarella.","Bake in a preheated oven at 220°C for 12–15 min, or covered on a tawa on low 10 min.","Rest 2 min, sprinkle oregano and chilli flakes, slice."]],
+["Burger","a photo of a burger with fries",600,26,30,
+ [["Burger buns",2,"pc","super",30],["Chicken / aloo patty",2,"pc","meat",90],["Cheese slices",2,"pc","dairy",24],["Lettuce, tomato, onion",1,"pc","veg",12],["Mayo + ketchup / burger sauce",4,"tbsp","super",16]],
+ ["Grill or pan-fry patties till crisp and cooked through; melt cheese on top.","Toast buns in butter.","Sauce both buns; stack lettuce, patty, tomato, onion. Serve hot."]],
+["Samosa","a photo of samosas, fried triangular Indian pastry",320,6,50,
+ [["Maida",250,"g","kirana",12],["Potatoes + peas",400,"g","veg",22],["Ajwain + garam masala + amchur",2,"tsp","kirana",6],["Oil for frying",200,"ml","kirana",25],["Ginger + green chilli",1,"pc","veg",4]],
+ ["Knead stiff dough: maida, ajwain, salt, 3 tbsp hot oil, little water. Rest 30 min.","Filling: temper cumin, ginger, chilli; add boiled potato, peas, spices; mash coarse.","Roll ovals, cut in half, form cones, fill, seal edges with water.","Fry on low-medium heat 12–15 min till crisp and golden — low and slow is the secret."]],
+["Aloo paratha","a photo of aloo paratha with butter and curd",420,10,35,
+ [["Atta",250,"g","kirana",13],["Potatoes",3,"pc","veg",18],["Green chilli + coriander + ajwain",1,"pc","veg",5],["Amchur + garam masala",1,"tsp","kirana",3],["Butter / ghee",2,"tbsp","dairy",20],["Curd to serve",200,"g","dairy",13]],
+ ["Knead soft atta dough; rest 15 min. Mash boiled potatoes with spices and coriander.","Roll a ball of dough, fill with potato, seal and roll gently to a thick disc.","Cook on a hot tawa with ghee both sides till golden spots appear.","Serve with butter and curd."]],
+["Khichdi","a photo of khichdi, Indian rice and lentil porridge with ghee",380,12,30,
+ [["Rice",200,"g","kirana",14],["Moong dal",120,"g","kirana",16],["Mixed vegetables",250,"g","veg",15],["Ghee",2,"tbsp","dairy",24],["Cumin + turmeric + hing",1,"tsp","kirana",3],["Ginger",1,"pc","veg",3]],
+ ["Temper cumin, hing, ginger in ghee; add vegetables 2 min.","Add washed rice and dal, turmeric, salt, 900 ml water.","Pressure-cook 3 whistles; it should be soft and flowing.","Serve with a spoon of ghee, papad and pickle."]],
+["Curd rice","a photo of curd rice with tempering and pomegranate",320,9,20,
+ [["Cooked rice (soft)",400,"g","kirana",20],["Curd",300,"g","dairy",20],["Milk",100,"ml","dairy",6],["Mustard + curry leaves + dry chilli",1,"tsp","kirana",3],["Ginger + green chilli",1,"pc","veg",4],["Pomegranate / grapes (optional)",50,"g","veg",20]],
+ ["Mash warm rice lightly; cool to lukewarm (hot rice splits curd).","Mix in curd, milk and salt to a creamy consistency.","Temper mustard, curry leaves, chilli, ginger in oil; pour over.","Top with pomegranate. Serve with pickle."]],
+["Pav bhaji","a photo of pav bhaji with buttered pav buns",520,12,40,
+ [["Potatoes, cauliflower, peas, capsicum",600,"g","veg",35],["Tomatoes",3,"pc","veg",15],["Pav buns",4,"pc","super",32],["Butter",3,"tbsp","dairy",30],["Pav bhaji masala",2,"tbsp","kirana",10],["Onion + lemon + coriander",2,"pc","veg",12]],
+ ["Pressure-cook vegetables soft; mash well.","Cook onion, tomato and masala in butter till oil separates.","Add mashed vegetables + water; simmer 10 min, mashing to a smooth bhaji.","Toast pav in butter. Serve bhaji topped with butter, onion, lemon, coriander."]],
+["Veg pulao","a photo of vegetable pulao rice",420,9,35,
+ [["Basmati rice",300,"g","kirana",36],["Mixed vegetables",350,"g","veg",22],["Onion + ginger-garlic",2,"pc","veg",13],["Whole spices (bay, cardamom, cloves)",1,"tbsp","kirana",8],["Ghee",2,"tbsp","dairy",24],["Mint + coriander",1,"bunch","veg",10]],
+ ["Soak rice 20 min. Temper whole spices in ghee; sauté onion, ginger-garlic, vegetables.","Add rice, salt, 540 ml hot water; cover on lowest flame 12 min.","Rest 10 min without opening; fluff with a fork.","Serve with raita."]],
+["Oats bowl","a photo of an oatmeal bowl with banana and nuts",340,12,10,
+ [["Rolled oats",80,"g","super",13],["Milk",400,"ml","dairy",22],["Banana",1,"pc","veg",5],["Peanut butter",2,"tbsp","super",12],["Honey / jaggery",1,"tbsp","kirana",6]],
+ ["Simmer oats in milk 4–5 min, stirring, till creamy.","Top with banana slices and peanut butter.","Add honey if you like. Eat warm."]],
+["Fruit salad / smoothie bowl","a photo of a fruit salad bowl with mixed fruits",260,6,10,
+ [["Mixed fruit (banana, apple, papaya, pomegranate)",500,"g","veg",60],["Curd / milk",200,"g","dairy",13],["Honey",1,"tbsp","kirana",6],["Chia / flax seeds (optional)",1,"tbsp","super",8]],
+ ["Chop fruit into bite-size pieces.","Blend half the fruit with curd and honey for a smoothie base (or skip blending for plain salad).","Top with remaining fruit and seeds. Serve chilled."]],
+["Green salad bowl","a photo of a fresh green salad bowl",180,7,15,
+ [["Lettuce / cabbage, cucumber, tomato, carrot",400,"g","veg",30],["Boiled egg / paneer / chickpeas",150,"g","egg",25],["Lemon + olive oil",2,"tbsp","veg",15],["Roasted seeds / peanuts",30,"g","kirana",8]],
+ ["Chop vegetables; add protein of choice.","Whisk lemon, oil, salt, pepper; toss just before eating.","Top with seeds for crunch."]],
+];
+const SNAP={clf:null,busy:false,cur:null,serv:2};
+function snapStatus(t){const el=$("#snapStatus");if(el)el.textContent=t}
+async function snapModel(){
+  if(SNAP.clf)return SNAP.clf;
+  snapStatus("Downloading the food model (about 55 MB, one time)… keep this screen open.");
+  const T=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1");
+  SNAP.clf=await T.pipeline("zero-shot-image-classification","Xenova/mobileclip_s0",{progress_callback:p=>{
+    if(p&&p.status==="progress"&&p.file&&p.file.endsWith(".onnx"))snapStatus(`Downloading food model… ${Math.round(p.progress||0)}% (${p.file.split("/").pop()})`)}});
+  return SNAP.clf}
+async function snapFrames(file){
+  if(!file.type.startsWith("video"))return[{url:URL.createObjectURL(file),label:"your photo"}];
+  snapStatus("Reading frames from your video…");
+  const url=URL.createObjectURL(file),v=document.createElement("video");
+  v.muted=true;v.playsInline=true;v.preload="auto";v.src=url;
+  await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=()=>rej(new Error("video"))});
+  const dur=v.duration||0,frames=[],n=5;
+  for(let i=0;i<n;i++){const t=dur*(0.08+0.84*i/(n-1));
+    await new Promise(res=>{v.onseeked=res;v.currentTime=Math.min(t,Math.max(0,dur-0.1))});
+    const c=document.createElement("canvas");const sc=Math.min(1,640/Math.max(v.videoWidth,1));
+    c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
+    c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+    frames.push({url:c.toDataURL("image/jpeg",0.8),label:"frame "+(i+1)})}
+  URL.revokeObjectURL(url);return frames}
+async function snapAnalyse(file){
+  if(!file||SNAP.busy)return;SNAP.busy=true;
+  try{
+    const frames=await snapFrames(file);
+    $("#snapPrev").innerHTML=`<div style="display:flex;gap:8px;overflow-x:auto;margin-top:10px">${frames.map(f=>`<img src="${f.url}" alt="${esc(f.label)}" style="height:110px;border-radius:12px;flex:none">`).join("")}</div>`;
+    const clf=await snapModel();
+    snapStatus(frames.length>1?`Identifying the dish from ${frames.length} frames…`:"Identifying the dish…");
+    const labels=RECIPES.map(r=>r[1]),tot={};
+    for(const f of frames){const out=await clf(f.url,labels);
+      for(const o of out)tot[o.label]=(tot[o.label]||0)+o.score/frames.length}
+    const ranked=Object.entries(tot).sort((a,b)=>b[1]-a[1]).slice(0,4)
+      .map(([label,score])=>({r:RECIPES.find(x=>x[1]===label),score}));
+    snapStatus("Tap the dish that matches — guesses can be wrong, especially for similar curries.");
+    SNAP.ranked=ranked;showRecipe(ranked[0].r,ranked);
+  }catch(e){console.error(e);snapStatus("Couldn't analyse that file. Check your connection for the first model download, or pick the dish yourself below.")}
+  SNAP.busy=false}
+function showRecipe(r,ranked){
+  SNAP.cur=r;const f=SNAP.serv/2;
+  const ing=r[5].map(([n,q,u,shop,c])=>[n,Math.round(q*f*10)/10,u,SHOPN[shop]||shop,Math.round(c*f)]);
+  const total=ing.reduce((s,x)=>s+x[4],0);
+  const yt="https://www.youtube.com/results?search_query="+encodeURIComponent(r[0]+" recipe step by step");
+  $("#snapOut").innerHTML=`
+   ${ranked?`<div class="lbl" style="margin-top:14px">Best guesses — tap to switch</div>
+   <div class="chips">${ranked.map((x,i)=>`<button class="chip ${x.r===r?"on":""}" data-dish="${esc(x.r[0])}">${i===0?"★ ":""}${esc(x.r[0])} · ${Math.round(x.score*100)}%</button>`).join("")}</div>`:""}
+   <h3 style="margin:14px 0 4px">${esc(r[0])}</h3>
+   <p class="small mute" style="margin:0 0 10px">⏱ ~${r[4]} min · ${r[2]} kcal · ${r[3]} g protein per serving · ingredients ≈ ${rs(total)} for ${SNAP.serv} serving${SNAP.serv>1?"s":""} in Mysuru</p>
+   <div class="portion" role="group" aria-label="Servings">${[1,2,4].map(n=>`<button data-serv="${n}" class="${SNAP.serv===n?"on":""}">${n} serving${n>1?"s":""}</button>`).join("")}</div>
+   <div class="lbl" style="margin-top:12px">Ingredients & where to buy (Mysuru)</div>
+   <ul class="list">${ing.map(x=>`<li><span>${esc(x[0])} — <b>${x[1]} ${esc(x[2])}</b><br><span class="small mute">${esc(x[3])}</span></span><span class="num">~${rs(x[4])}</span></li>`).join("")}</ul>
+   <div class="lbl" style="margin-top:12px">How to cook it</div>
+   <ol style="margin:6px 0;padding-left:20px">${r[6].map(st=>`<li style="margin:6px 0">${esc(st)}</li>`).join("")}</ol>
+   <div class="g2" style="margin-top:12px">
+     <a class="btn" style="text-align:center;text-decoration:none;color:var(--ink)" href="${yt}" target="_blank" rel="noopener">▶ Cooking video</a>
+     <button class="btn" id="snapCopy">Copy shopping list</button>
+   </div>
+   <button class="btn go wide" id="snapLog" style="margin-top:10px;min-height:50px">Log 1 serving (${r[2]} kcal · ${r[3]} g protein)</button>
+   <p class="small mute" style="margin:8px 0 0">Prices are approx. Mysuru retail (Dec 2026) for the quantity used — buying full packs costs more the first time. Calories are per serving estimates.</p>`;
+  $("#snapOut").scrollIntoView({behavior:"smooth",block:"nearest"})}
+function snapCopyList(){
+  const r=SNAP.cur;if(!r)return;const f=SNAP.serv/2;
+  const txt=`${r[0]} — shopping list (${SNAP.serv} servings)\n`+r[5].map(([n,q,u,shop,c])=>`• ${n} — ${Math.round(q*f*10)/10} ${u} (${SHOPN[shop]||shop}, ~${rs(c*f)})`).join("\n");
+  if(navigator.share)navigator.share({text:txt}).catch(()=>{});
+  else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast("Shopping list copied ✓"))}
 
 /* ---------- BUDGET ---------- */
 function renderBudget(){const items=MARKET.filter(m=>okDiet(m.d)&&m.pr>=5);
@@ -992,6 +1190,8 @@ $("#phGo").addEventListener("click",analysePhoto);
 $("#phLag").addEventListener("click",e=>{const b=e.target.closest("[data-lag]");if(!b)return;
   const k=b.dataset.lag;PH.lag.has(k)?PH.lag.delete(k):PH.lag.add(k);b.classList.toggle("on",PH.lag.has(k))});
 window.__stridePhoto={photoMetrics,buildFocus};
+(function(){const pick=$("#snapPick");if(pick)pick.innerHTML=RECIPES.map(r=>`<option>${esc(r[0])}</option>`).join("");
+  const inp=$("#snapFile");if(inp)inp.addEventListener("change",()=>{snapAnalyse(inp.files[0]);inp.value=""})})();
 
 /* ---------- GUIDED PLAYER ---------- */
 let PL=null,plTimer=null,actx=null;
@@ -1035,7 +1235,13 @@ function plFinish(){clearInterval(plTimer);const mins=Math.max(1,Math.round((Dat
 function plSave(){day().ex.push({n:PL.rt?PL.pname:`${PL.pname}: ${PL.dname}`,min:PL.result.mins,kcal:PL.result.kc,prog:PL.rt?null:PL.pid});
   if(!PL.rt){const P=PROGS.find(x=>x.id===PL.pid);S.prog=S.prog||{};S.progAt=S.progAt||{};S.prog[P.id]=Math.max(progDone(P.id),PL.di+1)%(progDays(P).length+1);S.progAt[P.id]=Date.now()}PL=null;savePl();save();$("#sPlayer").classList.remove("on");try{R.state==="idle"&&R.lock&&R.lock.release()}catch(e){}toast("Workout saved ✓");render()}
 function restorePl(){try{const o=JSON.parse(localStorage.getItem("stride-pl")||"null");if(!o)return;PL=o;$("#sPlayer").classList.add("on");if(PL.phase==="end")plFinish();else{plRun();lockScreen()}}catch(e){}}
-document.addEventListener("click",ev=>{const demo=ev.target.closest(".ph.demo");if(demo){demo.classList.toggle("paused");const pl=demo.querySelector(".dplay");if(pl)pl.textContent=demo.classList.contains("paused")?"▶ Play":"❚❚ Pause";return}
+document.addEventListener("click",ev=>{
+  const dishBtn=ev.target.closest("[data-dish]");if(dishBtn){const r=RECIPES.find(x=>x[0]===dishBtn.dataset.dish);if(r)showRecipe(r,SNAP.ranked);return}
+  const servBtn=ev.target.closest("[data-serv]");if(servBtn){SNAP.serv=+servBtn.dataset.serv;if(SNAP.cur)showRecipe(SNAP.cur,SNAP.ranked);return}
+  if(ev.target.closest("#snapCopy")){snapCopyList();return}
+  if(ev.target.closest("#snapLog")){const r=SNAP.cur;if(r){addFood({n:r[0]+" (home)",k:r[2],p:r[3],r:Math.round(r[5].reduce((s,x)=>s+x[4],0)/2)});commit();toast("Logged ✓ "+r[0])}return}
+  if(ev.target.closest("#snapPickGo")){const r=RECIPES.find(x=>x[0]===$("#snapPick").value);if(r){SNAP.ranked=null;showRecipe(r,null)}return}
+  const demo=ev.target.closest(".ph.demo");if(demo){demo.classList.toggle("paused");const pl=demo.querySelector(".dplay");if(pl)pl.textContent=demo.classList.contains("paused")?"▶ Play":"❚❚ Pause";return}
   const locBtn=ev.target.closest("[data-loc]");if(locBtn){S.loc=locBtn.dataset.loc;save();renderWork();toast("Training at: "+LOCS[S.loc].n);return}
   if(ev.target.closest("a"))return;const b=ev.target.closest("button,[data-prog],[data-day],[data-ex],[data-rt]");if(!b)return;
   if(b.dataset.prog){openProg(b.dataset.prog);return}
