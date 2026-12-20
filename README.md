@@ -30,6 +30,10 @@ It's a web app you add to your home screen. It needs to be hosted on an **https*
 - **Maps need internet.** The rest of the app works offline once it has opened.
 - **Prices** are approximate. Tap any price in the Budget tab to change it to what you pay.
 
+## What's new in v21
+
+- Halal food library expanded by 140+ foods: honey and condiments, halal chicken/mutton/beef/kebab/shawarma, seafood, eggs, paneer and dairy, fruits, nuts and seeds, Indian street food and regional dishes, Arabic dishes (mandi, kabsa, hummus, falafel, kunafa, baklava), sweets, snacks, drinks and high-protein staples. No pork or alcohol items.
+
 ## What's new in v20
 
 - More foods/supplements in search: protein bar, ready-to-drink protein shake, mass gainer, multivitamin, omega-3, vitamin D3, electrolytes/ORS, Greek yogurt, dates — plus search synonyms (protein powder, supplement, vitamin, bar…).
