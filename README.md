@@ -30,6 +30,10 @@ It's a web app you add to your home screen. It needs to be hosted on an **https*
 - **Maps need internet.** The rest of the app works offline once it has opened.
 - **Prices** are approximate. Tap any price in the Budget tab to change it to what you pay.
 
+## What's new in v12
+
+- Food snap shopping city: Mysuru / Bengaluru / Auto-detect (GPS picks the nearer city). Shop names, addresses and map links switch with the city — Devaraja Market in Mysuru, KR Market / Russell Market in Bengaluru. Online buy links work in both.
+
 ## What's new in v11
 
 - Food snap ingredients now carry real Mysuru shop addresses (Devaraja Market, Smart Bazaar BM Habitat Mall, nearest Nandini booth / meat shop / kirana via Map links) and direct online buy links per ingredient (Blinkit, BigBasket, Zepto search).

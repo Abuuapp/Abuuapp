@@ -244,6 +244,12 @@ nav.tabs a.rec{color:var(--ink)}nav.tabs a.rec span.dotc{width:44px;height:44px;
   <div class="card" id="snapCard">
     <div class="row between"><h3 style="margin:0">📸 Food snap</h3><span class="pill">On your phone only</span></div>
     <p class="small mute" style="margin:8px 0">Upload a <b>photo or video</b> of a dish — or a cooking video — and Stride guesses what it is, then gives you the recipe, where to buy the ingredients in Mysuru with approx. cost, and how to cook it step by step.</p>
+    <div class="lbl">Shopping city — addresses change with it</div>
+    <div class="locchips" id="cityChips" style="margin:6px 0 12px">
+      <button data-city="mysuru">Mysuru<span>Devaraja Market</span></button>
+      <button data-city="bengaluru">Bengaluru<span>KR / Russell Market</span></button>
+      <button data-city="auto">📍 Auto-detect<span>use my location</span></button>
+    </div>
     <label class="btn go wide" style="margin:0;color:#fff;min-height:52px;font-size:16px">Upload food photo / video<input type="file" id="snapFile" accept="image/*,video/*" hidden></label>
     <p class="small mute" id="snapStatus" style="margin:8px 0 0">First use downloads the on-device food model (about 55 MB), so use Wi-Fi. After that it works offline and your photo/video never leaves this phone.</p>
     <div id="snapPrev"></div>
@@ -526,17 +532,28 @@ const addFood=(f,mult=1)=>day().food.push({n:mult===1?f.n:`${f.n} (${mult===0.5?
 // [name, classifier prompt, kcal/serving, protein g/serving, minutes,
 //  ingredients for 2 servings: [item, qty, unit, shop, approx ₹ for that qty], steps]
 const SHOPN={veg:"HOPCOMS / Devaraja Market",dairy:"Nandini milk booth",meat:"Local meat shop",fish:"Fish stalls, Devaraja Market",egg:"Egg centre / Devaraja Market",kirana:"Kirana / wholesale shop",super:"Smart Bazaar / supermarket"};
-const SHOPINFO={
- veg:{addr:"Devaraja Market, Sayyaji Rao Rd, Devaraja Mohalla, Mysuru 570001 (or your nearest HOPCOMS outlet)",q:"Devaraja Market Mysuru"},
- dairy:{addr:"Nandini booths are in every area — tap Map for the nearest",q:"Nandini milk booth Mysuru"},
- meat:{addr:"Neighbourhood meat shop — tap Map for the nearest (cheaper than apps)",q:"meat shop near me Mysuru"},
- fish:{addr:"Fish stalls inside Devaraja Market, Sayyaji Rao Rd, Mysuru 570001 — go early morning",q:"Devaraja Market Mysuru fish"},
- egg:{addr:"Egg centres / Devaraja Market, Sayyaji Rao Rd, Mysuru 570001 — buy a tray of 30",q:"egg centre Mysuru"},
- kirana:{addr:"Any kirana / wholesale shop — loose by weight is cheapest; wholesale near Devaraja Market",q:"wholesale grocery shop Mysuru"},
- super:{addr:"Reliance Smart Bazaar, BM Habitat Mall, Gokulam Main Rd, Jayalakshmipuram, Mysuru 570012",q:"Reliance Smart Bazaar BM Habitat Mall Mysuru"}};
+const CITIES={
+ mysuru:{n:"Mysuru",lat:12.2958,lon:76.6394,shops:{
+  veg:{name:"HOPCOMS / Devaraja Market",addr:"Devaraja Market, Sayyaji Rao Rd, Devaraja Mohalla, Mysuru 570001 (or your nearest HOPCOMS outlet)",q:"Devaraja Market Mysuru"},
+  dairy:{name:"Nandini milk booth",addr:"Nandini booths are in every area — tap Map for the nearest",q:"Nandini milk booth Mysuru"},
+  meat:{name:"Local meat shop",addr:"Neighbourhood meat shop — tap Map for the nearest (cheaper than apps)",q:"meat shop near me Mysuru"},
+  fish:{name:"Fish stalls, Devaraja Market",addr:"Fish stalls inside Devaraja Market, Sayyaji Rao Rd, Mysuru 570001 — go early morning",q:"Devaraja Market Mysuru fish"},
+  egg:{name:"Egg centre / Devaraja Market",addr:"Egg centres / Devaraja Market, Sayyaji Rao Rd, Mysuru 570001 — buy a tray of 30",q:"egg centre Mysuru"},
+  kirana:{name:"Kirana / wholesale shop",addr:"Any kirana / wholesale shop — loose by weight is cheapest; wholesale near Devaraja Market",q:"wholesale grocery shop Mysuru"},
+  super:{name:"Smart Bazaar / supermarket",addr:"Reliance Smart Bazaar, BM Habitat Mall, Gokulam Main Rd, Jayalakshmipuram, Mysuru 570012",q:"Reliance Smart Bazaar BM Habitat Mall Mysuru"}}},
+ bengaluru:{n:"Bengaluru",lat:12.9716,lon:77.5946,shops:{
+  veg:{name:"KR Market / Russell Market",addr:"KR Market, Kalasipalya, Bengaluru 560002 — or Russell Market, Shivajinagar, Bengaluru 560051 (HOPCOMS outlets too)",q:"KR Market Bengaluru"},
+  dairy:{name:"Nandini milk booth",addr:"Nandini booths are in every area — tap Map for the nearest",q:"Nandini milk booth Bengaluru"},
+  meat:{name:"Local meat shop",addr:"Neighbourhood meat shop — tap Map for the nearest (cheaper than apps)",q:"meat shop near me Bengaluru"},
+  fish:{name:"Russell Market fish stalls",addr:"Russell Market, Shivajinagar, Bengaluru 560051 — go early morning",q:"Russell Market Bengaluru fish"},
+  egg:{name:"Egg centre / KR Market",addr:"Egg wholesale near KR Market, Kalasipalya, Bengaluru 560002 — buy a tray of 30",q:"egg wholesale Bengaluru"},
+  kirana:{name:"Kirana / wholesale shop",addr:"Any kirana; wholesale groceries around Chickpet / Avenue Road, Bengaluru 560002",q:"wholesale grocery Chickpet Bengaluru"},
+  super:{name:"DMart / Smart Bazaar / supermarket",addr:"Nearest DMart or Reliance Smart Bazaar — tap Map",q:"DMart near me Bengaluru"}}}};
+function curCity(){if(!CITIES[S.city])S.city="mysuru";return S.city}
+const shopInfo=code=>CITIES[curCity()].shops[code]||{};
 const buyLinks=n=>{const q=encodeURIComponent(n.replace(/\(.*?\)/g,"").split("/")[0].trim());
   return `<a href="https://blinkit.com/s/?q=${q}" target="_blank" rel="noopener">Blinkit</a> · <a href="https://www.bigbasket.com/ps/?q=${q}" target="_blank" rel="noopener">BigBasket</a> · <a href="https://www.zepto.com/search?query=${q}" target="_blank" rel="noopener">Zepto</a>`};
-const mapLink=code=>{const i=SHOPINFO[code];return i?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(i.q)}" target="_blank" rel="noopener">📍 Map</a>`:""};
+const mapLink=code=>{const i=shopInfo(code);return i.q?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(i.q)}" target="_blank" rel="noopener">📍 Map</a>`:""};
 const RECIPES=[
 ["Chicken biryani","a photo of chicken biryani, Indian spiced rice with chicken pieces",620,32,60,
  [["Basmati rice",300,"g","kirana",36],["Chicken curry cut",500,"g","meat",140],["Curd",150,"g","dairy",10],["Onions",3,"pc","veg",15],["Tomatoes",2,"pc","veg",12],["Ginger-garlic paste",2,"tbsp","kirana",8],["Biryani masala + whole spices",2,"tbsp","kirana",15],["Mint + coriander",1,"bunch","veg",10],["Ghee / oil",3,"tbsp","kirana",18],["Saffron milk / turmeric milk",60,"ml","dairy",4]],
@@ -701,11 +718,11 @@ function showRecipe(r,ranked){
    ${ranked?`<div class="lbl" style="margin-top:14px">Best guesses — tap to switch</div>
    <div class="chips">${ranked.map((x,i)=>`<button class="chip ${x.r===r?"on":""}" data-dish="${esc(x.r[0])}">${i===0?"★ ":""}${esc(x.r[0])} · ${Math.round(x.score*100)}%</button>`).join("")}</div>`:""}
    <h3 style="margin:14px 0 4px">${esc(r[0])}</h3>
-   <p class="small mute" style="margin:0 0 10px">⏱ ~${r[4]} min · ${r[2]} kcal · ${r[3]} g protein per serving · ingredients ≈ ${rs(total)} for ${SNAP.serv} serving${SNAP.serv>1?"s":""} in Mysuru</p>
+   <p class="small mute" style="margin:0 0 10px">⏱ ~${r[4]} min · ${r[2]} kcal · ${r[3]} g protein per serving · ingredients ≈ ${rs(total)} for ${SNAP.serv} serving${SNAP.serv>1?"s":""} in ${CITIES[curCity()].n}</p>
    <div class="portion" role="group" aria-label="Servings">${[1,2,4].map(n=>`<button data-serv="${n}" class="${SNAP.serv===n?"on":""}">${n} serving${n>1?"s":""}</button>`).join("")}</div>
-   <div class="lbl" style="margin-top:12px">Ingredients & where to buy (Mysuru)</div>
-   <ul class="list">${ing.map(x=>`<li><span>${esc(x.n)} — <b>${x.q} ${esc(x.u)}</b><br><span class="small mute">${esc(SHOPN[x.shop]||x.shop)} — ${esc((SHOPINFO[x.shop]||{}).addr||"")}</span><br><span class="small">${mapLink(x.shop)} · 🛒 ${buyLinks(x.n)}</span></span><span class="num">~${rs(x.c)}</span></li>`).join("")}</ul>
-   <p class="small mute" style="margin:6px 0 0">Online links open that ingredient's search — delivery depends on your area in Mysuru (Blinkit/Zepto are fastest where available).</p>
+   <div class="lbl" style="margin-top:12px">Ingredients & where to buy (${CITIES[curCity()].n})</div>
+   <ul class="list">${ing.map(x=>`<li><span>${esc(x.n)} — <b>${x.q} ${esc(x.u)}</b><br><span class="small mute">${esc(shopInfo(x.shop).name||SHOPN[x.shop]||x.shop)} — ${esc(shopInfo(x.shop).addr||"")}</span><br><span class="small">${mapLink(x.shop)} · 🛒 ${buyLinks(x.n)}</span></span><span class="num">~${rs(x.c)}</span></li>`).join("")}</ul>
+   <p class="small mute" style="margin:6px 0 0">Online links open that ingredient's search — delivery depends on your area (Blinkit/Zepto are fastest where available).</p>
    <div class="lbl" style="margin-top:12px">How to cook it</div>
    <ol style="margin:6px 0;padding-left:20px">${r[6].map(st=>`<li style="margin:6px 0">${esc(st)}</li>`).join("")}</ol>
    <div class="g2" style="margin-top:12px">
@@ -713,11 +730,11 @@ function showRecipe(r,ranked){
      <button class="btn" id="snapCopy">Copy shopping list</button>
    </div>
    <button class="btn go wide" id="snapLog" style="margin-top:10px;min-height:50px">Log 1 serving (${r[2]} kcal · ${r[3]} g protein)</button>
-   <p class="small mute" style="margin:8px 0 0">Prices are approx. Mysuru retail (Dec 2026) for the quantity used — buying full packs costs more the first time. Calories are per serving estimates.</p>`;
+   <p class="small mute" style="margin:8px 0 0">Prices are approx. Karnataka retail (Dec 2026, checked in Mysuru — Bengaluru is usually similar, meat/fish a bit more) for the quantity used — buying full packs costs more the first time. Calories are per serving estimates.</p>`;
   $("#snapOut").scrollIntoView({behavior:"smooth",block:"nearest"})}
 function snapCopyList(){
   const r=SNAP.cur;if(!r)return;const f=SNAP.serv/2;
-  const txt=`${r[0]} — shopping list (${SNAP.serv} servings)\n`+r[5].map(([n,q,u,shop,c])=>`• ${n} — ${Math.round(q*f*10)/10} ${u} (${SHOPN[shop]||shop}${SHOPINFO[shop]?", "+SHOPINFO[shop].addr:""}, ~${rs(c*f)})`).join("\n");
+  const txt=`${r[0]} — shopping list (${SNAP.serv} servings)\n`+r[5].map(([n,q,u,shop,c])=>`• ${n} — ${Math.round(q*f*10)/10} ${u} (${shopInfo(shop).name||SHOPN[shop]||shop}${shopInfo(shop).addr?", "+shopInfo(shop).addr:""}, ~${rs(c*f)})`).join("\n");
   if(navigator.share)navigator.share({text:txt}).catch(()=>{});
   else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast("Shopping list copied ✓"))}
 
@@ -1202,7 +1219,8 @@ $("#phGo").addEventListener("click",analysePhoto);
 $("#phLag").addEventListener("click",e=>{const b=e.target.closest("[data-lag]");if(!b)return;
   const k=b.dataset.lag;PH.lag.has(k)?PH.lag.delete(k):PH.lag.add(k);b.classList.toggle("on",PH.lag.has(k))});
 window.__stridePhoto={photoMetrics,buildFocus};
-(function(){const pick=$("#snapPick");if(pick)pick.innerHTML=RECIPES.map(r=>`<option>${esc(r[0])}</option>`).join("");
+function paintCity(){document.querySelectorAll("#cityChips button").forEach(b=>b.classList.toggle("on",b.dataset.city===curCity()))}
+(function(){paintCity();const pick=$("#snapPick");if(pick)pick.innerHTML=RECIPES.map(r=>`<option>${esc(r[0])}</option>`).join("");
   const inp=$("#snapFile");if(inp)inp.addEventListener("change",()=>{snapAnalyse(inp.files[0]);inp.value=""})})();
 
 /* ---------- GUIDED PLAYER ---------- */
@@ -1248,6 +1266,23 @@ function plSave(){day().ex.push({n:PL.rt?PL.pname:`${PL.pname}: ${PL.dname}`,min
   if(!PL.rt){const P=PROGS.find(x=>x.id===PL.pid);S.prog=S.prog||{};S.progAt=S.progAt||{};S.prog[P.id]=Math.max(progDone(P.id),PL.di+1)%(progDays(P).length+1);S.progAt[P.id]=Date.now()}PL=null;savePl();save();$("#sPlayer").classList.remove("on");try{R.state==="idle"&&R.lock&&R.lock.release()}catch(e){}toast("Workout saved ✓");render()}
 function restorePl(){try{const o=JSON.parse(localStorage.getItem("stride-pl")||"null");if(!o)return;PL=o;$("#sPlayer").classList.add("on");if(PL.phase==="end")plFinish();else{plRun();lockScreen()}}catch(e){}}
 document.addEventListener("click",ev=>{
+  const cityBtn=ev.target.closest("[data-city]");
+  if(cityBtn&&cityBtn.dataset.city){const c=cityBtn.dataset.city;
+    if(c==="auto"){snapStatus("Detecting your city… allow location if asked.");
+      if(!navigator.geolocation){snapStatus("Location not available — pick Mysuru or Bengaluru.");return}
+      navigator.geolocation.getCurrentPosition(pos=>{
+        const{latitude:la,longitude:lo}=pos.coords;
+        const dist=city=>{const R=6371,dLa=(city.lat-la)*Math.PI/180,dLo=(city.lon-lo)*Math.PI/180;
+          const a=Math.sin(dLa/2)**2+Math.cos(la*Math.PI/180)*Math.cos(city.lat*Math.PI/180)*Math.sin(dLo/2)**2;
+          return 2*R*Math.asin(Math.sqrt(a))};
+        const dm=dist(CITIES.mysuru),db=dist(CITIES.bengaluru);
+        S.city=db<dm?"bengaluru":"mysuru";save();paintCity();
+        snapStatus(`You're nearer ${CITIES[S.city].n} (${Math.round(Math.min(dm,db))} km) — shop addresses switched to ${CITIES[S.city].n}.`);
+        if(SNAP.cur)showRecipe(SNAP.cur,SNAP.ranked);
+      },()=>snapStatus("Couldn't get your location — pick Mysuru or Bengaluru above."),{timeout:10000});
+      return}
+    if(!CITIES[c])return;S.city=c;save();paintCity();snapStatus("Shopping city: "+CITIES[c].n+" — addresses and map links updated.");
+    if(SNAP.cur)showRecipe(SNAP.cur,SNAP.ranked);return}
   const dishBtn=ev.target.closest("[data-dish]");if(dishBtn){const r=RECIPES.find(x=>x[0]===dishBtn.dataset.dish);if(r)showRecipe(r,SNAP.ranked);return}
   const servBtn=ev.target.closest("[data-serv]");if(servBtn){SNAP.serv=+servBtn.dataset.serv;if(SNAP.cur)showRecipe(SNAP.cur,SNAP.ranked);return}
   if(ev.target.closest("#snapCopy")){snapCopyList();return}
