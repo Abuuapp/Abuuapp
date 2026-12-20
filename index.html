@@ -104,17 +104,16 @@ nav.tabs a.rec{color:var(--ink)}nav.tabs a.rec span.dotc{width:44px;height:44px;
 #hGreet{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-top:2px}
 #hDate{font-size:13px;opacity:.75;font-weight:600;margin-top:2px}
 .heroCard .pill{background:rgba(255,255,255,.14);color:#fdf6ea;backdrop-filter:blur(6px)}
-.ringwrap{display:grid;grid-template-columns:158px minmax(0,1fr);gap:14px;align-items:center;margin-top:14px;position:relative;z-index:1}
-.ringwrap svg{width:158px;height:158px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+.ringwrap{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:center;margin-top:14px;position:relative;z-index:1}
+.ringwrap svg{width:132px;height:132px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
 .ring{transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)}
-.leg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.leg div{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:9px 11px;font-size:12px;font-weight:700;letter-spacing:.02em}
-.leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
-.leg b{display:block;font-size:16px;margin-top:1px;letter-spacing:-.01em}
-.leg div.wide{grid-column:1/-1;display:flex;align-items:center;gap:6px}
-.leg div.wide b{display:inline;margin:0 0 0 auto;font-size:14px}
+.leg{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}
+.leg div{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.10);border-radius:14px;padding:8px 11px;font-size:12px;font-weight:700;letter-spacing:.02em}
+.leg i{flex:0 0 auto;width:8px;height:8px;border-radius:50%}
+.leg span{white-space:nowrap;opacity:.85}
+.leg b{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(13px,3.8vw,15px);letter-spacing:-.01em;text-align:right}
 .quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px;position:relative;z-index:1}
-.quick .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.16);color:#fdf6ea;border-radius:16px;min-height:48px;font-size:13px;padding:0 4px;backdrop-filter:blur(6px)}
+.quick .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.16);color:#fdf6ea;border-radius:16px;min-height:48px;font-size:12.5px;padding:0 2px;white-space:nowrap;overflow:hidden;backdrop-filter:blur(6px)}
 .quick .btn:active{background:rgba(255,255,255,.22)}
 #v-home .coach{background:linear-gradient(135deg,#fff6e6,#f7ecdc);border:1px solid #ecdcbd}
 #v-home .coach .next b{font-size:19px}
@@ -123,7 +122,7 @@ nav.tabs a.rec{color:var(--ink)}nav.tabs a.rec span.dotc{width:44px;height:44px;
 .wkstats>div{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:12px 4px}
 .ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
 .sg{border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:8px;background:#fffdf8}
-@media(max-width:380px){.ringwrap{grid-template-columns:128px minmax(0,1fr)}.ringwrap svg{width:128px;height:128px}#hGreet{font-size:22px}.leg b{font-size:14px}}
+@media(max-width:380px){.ringwrap{grid-template-columns:112px minmax(0,1fr);gap:10px}.ringwrap svg{width:112px;height:112px}#hGreet{font-size:22px}.leg div{padding:7px 9px}}
 </style>
 <section class="view" id="v-home">
   <div class="card heroCard">
@@ -225,7 +224,7 @@ nav.tabs a.rec{color:var(--ink)}nav.tabs a.rec span.dotc{width:44px;height:44px;
   <div class="rtgrid"><button class="rt" data-rt="wu"><b>Warm-up</b><span>Before any workout · 3 min</span></button><button class="rt" data-rt="cd"><b>Cool-down stretches</b><span>After any workout · 5 min</span></button><button class="rt" data-rt="rwu"><b>Running warm-up</b><span>Before a run or ride · 6 min</span></button><button class="rt" data-rt="rcd"><b>Running cool-down</b><span>After a run or ride · 7 min</span></button></div>
   <h3 style="margin:18px 0 0">Programs</h3>
   <div id="progList"></div>
-  <p class="small mute">Stride v24 · Exercise photos: free-exercise-db dataset. Stop if anything hurts, and check with a doctor before starting hard training.</p>
+  <p class="small mute">Stride v25 · Exercise photos: free-exercise-db dataset. Stop if anything hurts, and check with a doctor before starting hard training.</p>
 </section>
 
 <!-- RECORD -->
@@ -532,7 +531,7 @@ function renderHome(){const T=targets(),d=day(),t=totals(),left=T.kcal+t.burn-t.
   $("#hLeft").textContent=left>=0?`${left.toLocaleString()} kcal left`:`${(-left).toLocaleString()} kcal over`;
   const TR="rgba(255,255,255,.16)";
   $("#ringSvg").innerHTML=ring(88,t.k/(T.kcal+t.burn),"#e8a37c",14,TR)+ring(68,t.p/T.protein,"#e3c07f",14,TR)+ring(48,d.water/T.water,"#9fc3dd",14,TR)+ring(28,d.steps/T.steps,"#a9c79b",12,TR);
-  $("#ringLeg").innerHTML=[["#e8a37c","Food",`${t.k.toLocaleString()} / ${T.kcal.toLocaleString()} kcal`],["#e3c07f","Protein",`${t.p} / ${T.protein} g`],["#9fc3dd","Water",`${fmtL(d.water)} / ${fmtL(T.water)}`],["#a9c79b","Steps",`${(d.steps/1000).toFixed(1)}k / ${T.steps/1000}k`]].map(([c,a,b])=>`<div><i style="background:${c}"></i>${a}<b class="num">${b}</b></div>`).join("")+`<div class="wide"><i style="background:#fdf6ea"></i>Burned today<b class="num">${t.burn} kcal</b></div>`;
+  $("#ringLeg").innerHTML=[["#e8a37c","Food",`${t.k.toLocaleString()} / ${T.kcal.toLocaleString()}`],["#e3c07f","Protein",`${t.p} / ${T.protein} g`],["#9fc3dd","Water",`${fmtL(d.water)} / ${fmtL(T.water)}`],["#a9c79b","Steps",`${(d.steps/1000).toFixed(1)}k / ${T.steps/1000}k`]].map(([c,a,b])=>`<div><i style="background:${c}"></i><span>${a}</span><b class="num">${b}</b></div>`).join("")+`<div><i style="background:#fdf6ea"></i><span>Burned</span><b class="num">${t.burn} kcal</b></div>`;
   const ws=weekStart(),wa=S.acts.filter(a=>new Date(a.start)>=ws);
   $("#wkStats").innerHTML=[[(wa.reduce((s,a)=>s+a.dist,0)/1000).toFixed(1),"km"],[fmtT(wa.reduce((s,a)=>s+a.el,0)),"time"],[wa.length+Object.keys(S.days).filter(k=>new Date(k+"T00:00")>=ws).reduce((s,k)=>s+S.days[k].ex.length,0),"activities"]].map(([v,l])=>`<div><div class="big num">${v}</div><div class="lbl">${l}</div></div>`).join("");
   renderCoach(T,d,t);renderWhoop();renderPlan(T,d);renderMeals(T,t,"#mTitle","#mSub","#mList",2)}

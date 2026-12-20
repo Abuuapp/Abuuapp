@@ -30,6 +30,9 @@ It's a web app you add to your home screen. It needs to be hosted on an **https*
 - **Maps need internet.** The rest of the app works offline once it has opened.
 - **Prices** are approximate. Tap any price in the Budget tab to change it to what you pay.
 
+## What's new in v25
+- Fixed home hero stat tiles overlapping/clipping on iPhone: stats now stack as full-width rows beside the rings with shrink-safe values, so Food/Protein/Water/Steps always fit.
+
 ## What's new in v24
 
 - Fresh home screen: dark premium hero card with greeting, glowing progress rings, stat tiles and one-tap quick actions.
