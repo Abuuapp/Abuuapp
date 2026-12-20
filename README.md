@@ -30,6 +30,11 @@ It's a web app you add to your home screen. It needs to be hosted on an **https*
 - **Maps need internet.** The rest of the app works offline once it has opened.
 - **Prices** are approximate. Tap any price in the Budget tab to change it to what you pay.
 
+## What's new in v24
+
+- Fresh home screen: dark premium hero card with greeting, glowing progress rings, stat tiles and one-tap quick actions.
+- Water is now in litres everywhere (e.g. 1.25 L of 2.5 L), with +250 ml / +500 ml quick-add buttons. Your old glass counts convert automatically (1 glass = 250 ml), once only — history is kept.
+
 ## What's new in v23
 
 - Food snap logging: "How much did you eat?" portion picker (½/1/1½/2 plates) scales the calculated calories and protein before adding to today, with the totals on the button.
