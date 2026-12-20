@@ -30,6 +30,10 @@ It's a web app you add to your home screen. It needs to be hosted on an **https*
 - **Maps need internet.** The rest of the app works offline once it has opened.
 - **Prices** are approximate. Tap any price in the Budget tab to change it to what you pay.
 
+## What's new in v18
+
+- Creatine added: searchable in the food log (5 g, 0 kcal), in market prices (plain monohydrate, ~₹9/day), and a daily "tap when you take creatine" button with streak in Today's food.
+
 ## What's new in v17
 
 - Budget & shops tab rebuilt: weekly-budget chips with per-day cost, plan grouped by shop with tick-off progress, top-8 cheapest-protein ranking in your city/currency, city-aware shop addresses with map links and online stores, prices tucked away.
