@@ -30,6 +30,10 @@ It's a web app you add to your home screen. It needs to be hosted on an **https*
 - **Maps need internet.** The rest of the app works offline once it has opened.
 - **Prices** are approximate. Tap any price in the Budget tab to change it to what you pay.
 
+## What's new in v14
+
+- Food snap is worldwide: auto-detect reads your city and country anywhere, switches shop names/addresses/map links to that city, online buy links to local stores (Blinkit/BigBasket in India, Walmart/Instacart in the US, Tesco in the UK, Carrefour in the Gulf, FairPrice in Singapore, Woolworths in Australia, and more), and ingredient costs to local currency.
+
 ## What's new in v13
 
 - Food snap auto-detect now works for any city in India: GPS + reverse geocoding reads your actual city and switches shop names, addresses and map links to it (presets with famous markets for Chennai, Hyderabad, Mumbai, Delhi, Pune, Kolkata, Ahmedabad, Kochi, Mangaluru, Hubballi; any other city gets nearest-shop map links for that city). Online buy links work India-wide.

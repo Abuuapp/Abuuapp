@@ -248,7 +248,7 @@ nav.tabs a.rec{color:var(--ink)}nav.tabs a.rec span.dotc{width:44px;height:44px;
     <div class="locchips" id="cityChips" style="margin:6px 0 12px">
       <button data-city="mysuru">Mysuru<span>Devaraja Market</span></button>
       <button data-city="bengaluru">Bengaluru<span>KR / Russell Market</span></button>
-      <button data-city="auto">📍 Auto-detect<span>any city in India</span></button>
+      <button data-city="auto">📍 Auto-detect<span>any city, worldwide</span></button>
     </div>
     <label class="btn go wide" style="margin:0;color:#fff;min-height:52px;font-size:16px">Upload food photo / video<input type="file" id="snapFile" accept="image/*,video/*" hidden></label>
     <p class="small mute" id="snapStatus" style="margin:8px 0 0">First use downloads the on-device food model (about 55 MB), so use Wi-Fi. After that it works offline and your photo/video never leaves this phone.</p>
@@ -562,13 +562,13 @@ const CITY_PRESETS={chennai:["Chennai","Koyambedu Wholesale Market, Chennai","Ko
 function genericCity(name,market,marketQ){
   const dairy=/mysuru|bengaluru|mangaluru|hubballi|karnataka/i.test(name)?"Nandini milk booth":"Milk booth / dairy shop";
   return{n:name,shops:{
-   veg:{name:market||("Vegetable market, "+name),addr:(market?market+" — ":"")+"or your nearest vegetable market / HOPCOMS-style outlet in "+name,q:marketQ||("vegetable market "+name)},
+   veg:{name:market||("Vegetable market, "+name),addr:(market?market+" — ":"")+"or your nearest vegetable market in "+name,q:marketQ||("vegetable market "+name)},
    dairy:{name:dairy,addr:dairy+"s are in every area of "+name+" — tap Map for the nearest",q:dairy+" "+name},
    meat:{name:"Local meat shop",addr:"Neighbourhood meat shop in "+name+" — tap Map for the nearest (cheaper than apps)",q:"meat shop near me "+name},
    fish:{name:"Fish market, "+name,addr:"Fish stalls at the main market in "+name+" — go early morning",q:"fish market "+name},
    egg:{name:"Egg centre / market",addr:"Egg wholesale / main market in "+name+" — buy a tray of 30",q:"egg wholesale "+name},
    kirana:{name:"Kirana / wholesale shop",addr:"Any kirana in "+name+"; wholesale groceries near the main market — loose by weight is cheapest",q:"wholesale grocery shop "+name},
-   super:{name:"DMart / Smart Bazaar / supermarket",addr:"Nearest DMart or Reliance Smart Bazaar in "+name+" — tap Map",q:"DMart near me "+name}}}};
+   super:{name:country().super,addr:"Nearest "+country().super.split(" / ")[0]+" in "+name+" — tap Map",q:country().sq+name}}}};
 function cityObj(){
   if(CITIES[S.city])return CITIES[S.city];
   if(CITY_PRESETS[S.city]){const[n,m,q]=CITY_PRESETS[S.city];return genericCity(n,m,q)}
@@ -576,8 +576,29 @@ function cityObj(){
   return CITIES.mysuru}
 function curCity(){if(!CITIES[S.city]&&!CITY_PRESETS[S.city]&&S.city!=="custom")S.city="mysuru";return S.city}
 const shopInfo=code=>cityObj().shops[code]||{};
+const COUNTRY={
+ in:{cur:"₹",rate:1,stores:[["Blinkit","https://blinkit.com/s/?q="],["BigBasket","https://www.bigbasket.com/ps/?q="],["Zepto","https://www.zepto.com/search?query="]],super:"DMart / Smart Bazaar / supermarket",sq:"DMart near me "},
+ us:{cur:"$",rate:0.012,stores:[["Walmart","https://www.walmart.com/search?q="],["Amazon Fresh","https://www.amazon.com/s?k="],["Instacart","https://www.instacart.com/store/s?k="]],super:"Walmart / Kroger / supermarket",sq:"Walmart near me "},
+ gb:{cur:"£",rate:0.0095,stores:[["Tesco","https://www.tesco.com/groceries/en-GB/search?query="],["Sainsbury's","https://www.sainsburys.co.uk/gol-ui/SearchResults/"],["Amazon Fresh","https://www.amazon.co.uk/s?k="]],super:"Tesco / Sainsbury's / supermarket",sq:"Tesco near me "},
+ ae:{cur:"د.إ ",rate:0.044,stores:[["Carrefour","https://www.carrefouruae.com/mafuae/en/search?keyword="],["Amazon.ae","https://www.amazon.ae/s?k="],["Noon","https://www.noon.com/uae-en/search/?q="]],super:"Carrefour / Lulu / supermarket",sq:"Carrefour near me "},
+ sa:{cur:"ر.س ",rate:0.045,stores:[["Carrefour","https://www.carrefourksa.com/mafsa/en/search?keyword="],["Amazon.sa","https://www.amazon.sa/s?k="],["Noon","https://www.noon.com/saudi-en/search/?q="]],super:"Carrefour / Lulu / supermarket",sq:"Carrefour near me "},
+ qa:{cur:"ر.ق ",rate:0.044,stores:[["Carrefour","https://www.carrefourqatar.com/mafqa/en/search?keyword="],["Talabat Mart","https://www.talabat.com/qatar/groceries"]],super:"Carrefour / Lulu / supermarket",sq:"Carrefour near me "},
+ kw:{cur:"د.ك ",rate:0.0037,stores:[["Carrefour","https://www.carrefourkuwait.com/mafkw/en/search?keyword="],["Talabat Mart","https://www.talabat.com/kuwait/groceries"]],super:"Carrefour / Lulu / supermarket",sq:"Carrefour near me "},
+ sg:{cur:"S$",rate:0.016,stores:[["FairPrice","https://www.fairprice.com.sg/search?query="],["Amazon.sg","https://www.amazon.sg/s?k="]],super:"FairPrice / Cold Storage",sq:"FairPrice near me "},
+ au:{cur:"A$",rate:0.018,stores:[["Woolworths","https://www.woolworths.com.au/shop/search/products?searchTerm="],["Coles","https://www.coles.com.au/search?q="]],super:"Woolworths / Coles",sq:"Woolworths near me "},
+ ca:{cur:"C$",rate:0.017,stores:[["Walmart","https://www.walmart.ca/search?q="],["Amazon.ca","https://www.amazon.ca/s?k="]],super:"Walmart / Loblaws / supermarket",sq:"Walmart near me "},
+ my:{cur:"RM",rate:0.056,stores:[["Lotus's","https://www.lotuss.com.my/search/"],["GrabMart","https://food.grab.com/my/en/"]],super:"Lotus's / AEON / supermarket",sq:"Lotus's near me "},
+ lk:{cur:"Rs ",rate:3.6,stores:[["Keells","https://www.keellssuper.com/product/search/"],["Daraz","https://www.daraz.lk/catalog/?q="]],super:"Keells / Cargills / supermarket",sq:"Keells near me "},
+ np:{cur:"Rs ",rate:1.6,stores:[["Daraz","https://www.daraz.com.np/catalog/?q="]],super:"Bhat-Bhateni / supermarket",sq:"Bhat-Bhateni near me "},
+ bd:{cur:"৳",rate:1.4,stores:[["Chaldal","https://chaldal.com/search/"],["Daraz","https://www.daraz.com.bd/catalog/?q="]],super:"Shwapno / supermarket",sq:"Shwapno near me "},
+ pk:{cur:"Rs ",rate:3.3,stores:[["Daraz","https://www.daraz.pk/catalog/?q="],["Naheed","https://naheed.pk/catalogsearch/result/?q="]],super:"Imtiaz / supermarket",sq:"Imtiaz supermarket near me "},
+ de:{cur:"€",rate:0.011,stores:[["REWE","https://www.rewe.de/shop/productList?search="],["Amazon.de","https://www.amazon.de/s?k="]],super:"REWE / Edeka / supermarket",sq:"REWE near me "},
+ fr:{cur:"€",rate:0.011,stores:[["Carrefour","https://www.carrefour.fr/s?q="],["Amazon.fr","https://www.amazon.fr/s?k="]],super:"Carrefour / Leclerc / supermarket",sq:"Carrefour near me "}};
+const country=()=>COUNTRY[S.countryCode]||{cur:"₹",rate:1,stores:[["Amazon","https://www.amazon.com/s?k="],["Google Shopping","https://www.google.com/search?tbm=shop&q="]],super:"Supermarket",sq:"supermarket near me "};
+const money=inr=>{const c=country(),v=inr*c.rate;
+  return c.cur+(v>=100?Math.round(v).toLocaleString():v>=10?(Math.round(v*10)/10):(Math.round(v*100)/100))};
 const buyLinks=n=>{const q=encodeURIComponent(n.replace(/\(.*?\)/g,"").split("/")[0].trim());
-  return `<a href="https://blinkit.com/s/?q=${q}" target="_blank" rel="noopener">Blinkit</a> · <a href="https://www.bigbasket.com/ps/?q=${q}" target="_blank" rel="noopener">BigBasket</a> · <a href="https://www.zepto.com/search?query=${q}" target="_blank" rel="noopener">Zepto</a>`};
+  return country().stores.map(([name,url])=>`<a href="${url}${q}" target="_blank" rel="noopener">${name}</a>`).join(" · ")};
 const mapLink=code=>{const i=shopInfo(code);return i.q?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(i.q)}" target="_blank" rel="noopener">📍 Map</a>`:""};
 const RECIPES=[
 ["Chicken biryani","a photo of chicken biryani, Indian spiced rice with chicken pieces",620,32,60,
@@ -743,11 +764,11 @@ function showRecipe(r,ranked){
    ${ranked?`<div class="lbl" style="margin-top:14px">Best guesses — tap to switch</div>
    <div class="chips">${ranked.map((x,i)=>`<button class="chip ${x.r===r?"on":""}" data-dish="${esc(x.r[0])}">${i===0?"★ ":""}${esc(x.r[0])} · ${Math.round(x.score*100)}%</button>`).join("")}</div>`:""}
    <h3 style="margin:14px 0 4px">${esc(r[0])}</h3>
-   <p class="small mute" style="margin:0 0 10px">⏱ ~${r[4]} min · ${r[2]} kcal · ${r[3]} g protein per serving · ingredients ≈ ${rs(total)} for ${SNAP.serv} serving${SNAP.serv>1?"s":""} in ${cityObj().n}</p>
+   <p class="small mute" style="margin:0 0 10px">⏱ ~${r[4]} min · ${r[2]} kcal · ${r[3]} g protein per serving · ingredients ≈ ${money(total)} for ${SNAP.serv} serving${SNAP.serv>1?"s":""} in ${cityObj().n}</p>
    <div class="portion" role="group" aria-label="Servings">${[1,2,4].map(n=>`<button data-serv="${n}" class="${SNAP.serv===n?"on":""}">${n} serving${n>1?"s":""}</button>`).join("")}</div>
    <div class="lbl" style="margin-top:12px">Ingredients & where to buy (${cityObj().n})</div>
-   <ul class="list">${ing.map(x=>`<li><span>${esc(x.n)} — <b>${x.q} ${esc(x.u)}</b><br><span class="small mute">${esc(shopInfo(x.shop).name||SHOPN[x.shop]||x.shop)} — ${esc(shopInfo(x.shop).addr||"")}</span><br><span class="small">${mapLink(x.shop)} · 🛒 ${buyLinks(x.n)}</span></span><span class="num">~${rs(x.c)}</span></li>`).join("")}</ul>
-   <p class="small mute" style="margin:6px 0 0">Online links open that ingredient's search — delivery depends on your area (Blinkit/Zepto are fastest where available).</p>
+   <ul class="list">${ing.map(x=>`<li><span>${esc(x.n)} — <b>${x.q} ${esc(x.u)}</b><br><span class="small mute">${esc(shopInfo(x.shop).name||SHOPN[x.shop]||x.shop)} — ${esc(shopInfo(x.shop).addr||"")}</span><br><span class="small">${mapLink(x.shop)} · 🛒 ${buyLinks(x.n)}</span></span><span class="num">~${money(x.c)}</span></li>`).join("")}</ul>
+   <p class="small mute" style="margin:6px 0 0">Online links open that ingredient's search — delivery depends on your area.</p>
    <div class="lbl" style="margin-top:12px">How to cook it</div>
    <ol style="margin:6px 0;padding-left:20px">${r[6].map(st=>`<li style="margin:6px 0">${esc(st)}</li>`).join("")}</ol>
    <div class="g2" style="margin-top:12px">
@@ -755,11 +776,11 @@ function showRecipe(r,ranked){
      <button class="btn" id="snapCopy">Copy shopping list</button>
    </div>
    <button class="btn go wide" id="snapLog" style="margin-top:10px;min-height:50px">Log 1 serving (${r[2]} kcal · ${r[3]} g protein)</button>
-   <p class="small mute" style="margin:8px 0 0">Prices are approx. Karnataka retail (Dec 2026, checked in Mysuru — Bengaluru is usually similar, meat/fish a bit more) for the quantity used — buying full packs costs more the first time. Calories are per serving estimates.</p>`;
+   <p class="small mute" style="margin:8px 0 0">Prices are approx. retail for the quantity used, converted from Indian prices — your local prices will vary, and buying full packs costs more the first time. Calories are per serving estimates.</p>`;
   $("#snapOut").scrollIntoView({behavior:"smooth",block:"nearest"})}
 function snapCopyList(){
   const r=SNAP.cur;if(!r)return;const f=SNAP.serv/2;
-  const txt=`${r[0]} — shopping list (${SNAP.serv} servings)\n`+r[5].map(([n,q,u,shop,c])=>`• ${n} — ${Math.round(q*f*10)/10} ${u} (${shopInfo(shop).name||SHOPN[shop]||shop}${shopInfo(shop).addr?", "+shopInfo(shop).addr:""}, ~${rs(c*f)})`).join("\n");
+  const txt=`${r[0]} — shopping list (${SNAP.serv} servings)\n`+r[5].map(([n,q,u,shop,c])=>`• ${n} — ${Math.round(q*f*10)/10} ${u} (${shopInfo(shop).name||SHOPN[shop]||shop}${shopInfo(shop).addr?", "+shopInfo(shop).addr:""}, ~${money(c*f)})`).join("\n");
   if(navigator.share)navigator.share({text:txt}).catch(()=>{});
   else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast("Shopping list copied ✓"))}
 
@@ -1300,7 +1321,8 @@ document.addEventListener("click",ev=>{
         let cityName="";
         try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${la}&lon=${lo}&zoom=10`);
           const j=await r.json();const a=j.address||{};
-          cityName=a.city||a.town||a.village||a.state_district||"";}catch(e){}
+          cityName=a.city||a.town||a.village||a.state_district||"";
+          if(a.country_code)S.countryCode=a.country_code.toLowerCase();}catch(e){}
         const key=cityName.toLowerCase().replace(/[^a-z]/g,"");
         const alias={mysore:"mysuru",bangalore:"bengaluru",madras:"chennai",bombay:"mumbai",calcutta:"kolkata",mangalore:"mangaluru",hubli:"hubballi",cochin:"kochi",newdelhi:"delhi"};
         if(CITIES[key]||CITY_PRESETS[key])S.city=key;
@@ -1315,7 +1337,7 @@ document.addEventListener("click",ev=>{
         if(SNAP.cur)showRecipe(SNAP.cur,SNAP.ranked);
       },()=>snapStatus("Couldn't get your location — pick Mysuru or Bengaluru above."),{timeout:10000});
       return}
-    if(!CITIES[c])return;S.city=c;save();paintCity();snapStatus("Shopping city: "+CITIES[c].n+" — addresses and map links updated.");
+    if(!CITIES[c])return;S.city=c;S.countryCode="in";save();paintCity();snapStatus("Shopping city: "+CITIES[c].n+" — addresses and map links updated.");
     if(SNAP.cur)showRecipe(SNAP.cur,SNAP.ranked);return}
   const dishBtn=ev.target.closest("[data-dish]");if(dishBtn){const r=RECIPES.find(x=>x[0]===dishBtn.dataset.dish);if(r)showRecipe(r,SNAP.ranked);return}
   const servBtn=ev.target.closest("[data-serv]");if(servBtn){SNAP.serv=+servBtn.dataset.serv;if(SNAP.cur)showRecipe(SNAP.cur,SNAP.ranked);return}
