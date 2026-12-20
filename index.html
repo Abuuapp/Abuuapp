@@ -276,6 +276,11 @@ nav.tabs a.rec{color:var(--ink)}nav.tabs a.rec span.dotc{width:44px;height:44px;
       <div class="g2" style="margin-top:8px"><select id="snapPick" aria-label="Pick a dish"></select><button class="btn" id="snapPickGo">Show recipe</button></div>
     </details>
   </div>
+  <div class="card"><h3 style="margin:0">💸 Meals on my budget</h3>
+    <p class="small mute" style="margin:6px 0 10px">Pick what you can spend per meal. Stride recommends the best protein for your money, with the full recipe and where to buy.</p>
+    <div class="lbl">Budget per meal</div>
+    <div class="chips" id="budgetChips"></div>
+    <div id="budgetOut" style="margin-top:10px"></div></div>
   <div class="card"><h3 id="mTitle2">Meal ideas</h3><p class="small mute" id="mSub2" style="margin:0"></p><div id="mList2"></div></div>
   <details class="card"><summary style="cursor:pointer;font-weight:700;font-size:17px">Body & last 7 days</summary><h3 style="margin-top:14px">Body</h3><div class="g2">
     <div><label for="inWeight">Weight (kg)</label><input id="inWeight" type="number" step="0.1" inputmode="decimal"></div>
@@ -524,7 +529,7 @@ function renderFood(){const T=targets(),d=day(),t=totals();
   const groups=[];d.food.forEach((f,i)=>{const g=groups.find(x=>x.n===f.n&&x.k===f.k);if(g){g.count++;g.idx.push(i)}else groups.push({n:f.n,k:f.k,p:f.p,r:f.r||0,count:1,idx:[i]})});
   $("#fToday").innerHTML=d.food.length?`<div class="lbl" style="margin-top:14px">What you ate today</div><ul class="list">${groups.map(g=>`<li><span>${esc(g.n)}${g.count>1?` <b>× ${g.count}</b>`:""}<br><span class="small mute num">${g.k*g.count} kcal · ${g.p*g.count} g protein</span></span><span class="qty"><button aria-label="One less ${esc(g.n)}" data-foodminus="${g.idx[g.idx.length-1]}">−</button><button aria-label="One more ${esc(g.n)}" data-foodplus="${g.idx[0]}">+</button></span></li>`).join("")}</ul>`:"";
   for(const[id,k]of[["#inWeight","weight"],["#inSleep","sleep"],["#inSteps","steps"],["#inWater","water"]])if(document.activeElement!==$(id))$(id).value=d[k]??"";
-  renderQuickFoods();renderInsights();renderMeals(T,t,"#mTitle2","#mSub2","#mList2",3);searchFoods()}
+  renderQuickFoods();renderBudget();renderInsights();renderMeals(T,t,"#mTitle2","#mSub2","#mList2",3);searchFoods()}
 let portion=1,quickCache=[];
 function renderQuickFoods(){const box=$("#quickFoods");if(!box)return;const counts=new Map();
   Object.keys(S.days).sort().forEach(k=>(S.days[k].food||[]).forEach(f=>{const c=counts.get(f.n)||{f,n:0};c.n++;c.f=f;counts.set(f.n,c)}));
@@ -547,6 +552,28 @@ function renderInsights(){const box=$("#insights");if(!box)return;const keys=[..
     spark=`<svg class="spark" viewBox="0 0 300 64" preserveAspectRatio="none" aria-label="Weight trend"><polyline points="${pts}" fill="none" stroke="var(--clay)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><p class="small mute" style="margin:0">Weight ${vs.at(-1).toFixed(1)} kg · ${chg>0?"+":""}${chg.toFixed(1)} kg over ${wts.length} weigh-ins</p>`}
   box.innerHTML=`<div class="insight">${[[ak?Math.round(ak).toLocaleString():"–","kcal / day"],[ap?Math.round(ap)+" g":"–","protein / day"],[as?as.toFixed(1)+" h":"–","sleep / night"],[aw!=null?aw.toFixed(1):"–","water / day"]].map(([v,l])=>`<div><b class="num">${v}</b><span class="lbl">${l}</span></div>`).join("")}</div>${spark}
   <p class="small mute" style="margin:8px 0 0">Averages count only days you logged food${sl.length?" or sleep":""}. Consistency beats one perfect day.</p>`}
+const recipeCost=r=>Math.round(r[5].reduce((s,x)=>s+x[4],0)/2);
+const recipeDiet=r=>{const n=(r[0]+" "+r[5].map(x=>x[0]).join(" ")).toLowerCase();
+  if(/chicken|mutton|fish/.test(n))return"all";
+  if(/\begg/.test(n))return"egg";
+  return"veg"};
+function renderBudget(){const box=$("#budgetOut"),chips=$("#budgetChips");if(!box||!chips)return;
+  const budgets=[40,60,80,120,200,0],cur=S.budget??80;
+  chips.innerHTML=budgets.map(b=>`<button class="chip ${b===cur?"on":""}" data-budget="${b}">${b?money(b):"Any budget"}</button>`).join("");
+  const T=targets(),t=totals(),pLeft=Math.max(T.protein-t.p,0),kLeft=T.kcal+t.burn-t.k;
+  let list=RECIPES.filter(r=>okDiet(recipeDiet(r))).map(r=>({r,cost:recipeCost(r)}));
+  if(cur)list=list.filter(x=>x.cost<=cur);
+  list.sort((a,b)=>{
+    const score=x=>x.r[3]/Math.max(x.cost,1)*10 + (pLeft>20?x.r[3]*0.15:0) - (kLeft>0&&x.r[2]>kLeft?2:0) - x.r[4]*0.005;
+    return score(b)-score(a)});
+  const top=list.slice(0,5);
+  box.innerHTML=(pLeft>0?`<p class="small mute" style="margin:0 0 8px">You need <b>${pLeft} g protein</b> more today${cur?` — best value meals under ${money(cur)}`:""}:</p>`:`<p class="small mute" style="margin:0 0 8px">Protein done for today ✓ — cheapest tasty options${cur?` under ${money(cur)}`:""}:</p>`)
+    +(top.length?top.map(({r,cost},i)=>`<div class="sg"><div><b>${i===0?"🏆 ":""}${esc(r[0])}</b>
+      <div class="small mute num">${money(cost)} / serving · ${r[2]} kcal · ${r[3]} g protein · ⏱ ${r[4]} min</div>
+      <div class="small" style="color:var(--mint);font-weight:650">${(r[3]/Math.max(cost,1)*10).toFixed(1)} g protein per ${money(10)}</div></div>
+      <span style="display:flex;gap:6px"><button class="btn sm" data-brecipe="${esc(r[0])}">Recipe</button><button class="btn sm go" data-blog="${esc(r[0])}">＋ Add</button></span></div>`).join("")
+      :`<div class="empty">No meals fit that budget with your diet setting — try a higher budget.</div>`)
+    +`<p class="small mute" style="margin:8px 0 0">Costs are approx. ingredient cost per serving in ${cityObj().n}. Tap Recipe for ingredients, shop addresses, buy links and cooking steps.</p>`}
 function searchFoods(){const q=$("#fSearch").value.trim().toLowerCase();
   if(!q){$("#fResults").innerHTML="";return}
   const r=FOODS.filter(f=>okDiet(f.d)&&f.n.toLowerCase().includes(q)).slice(0,10);
@@ -1366,6 +1393,9 @@ document.addEventListener("click",ev=>{
     if(SNAP.cur)showRecipe(SNAP.cur,SNAP.ranked);return}
   const dishBtn=ev.target.closest("[data-dish]");if(dishBtn){const r=RECIPES.find(x=>x[0]===dishBtn.dataset.dish);if(r)showRecipe(r,SNAP.ranked);return}
   const servBtn=ev.target.closest("[data-serv]");if(servBtn){SNAP.serv=+servBtn.dataset.serv;if(SNAP.cur)showRecipe(SNAP.cur,SNAP.ranked);return}
+  const bb=ev.target.closest("[data-budget]");if(bb){S.budget=+bb.dataset.budget;save();renderBudget();return}
+  const br=ev.target.closest("[data-brecipe]");if(br){const r=RECIPES.find(x=>x[0]===br.dataset.brecipe);if(r){showRecipe(r);$("#snapCard").scrollIntoView({behavior:"smooth",block:"start"})}return}
+  const bl=ev.target.closest("[data-blog]");if(bl){const r=RECIPES.find(x=>x[0]===bl.dataset.blog);if(r){addFood({n:r[0]+" (home)",k:r[2],p:r[3],r:recipeCost(r)},1);commit();toast("Added ✓ "+r[0])}return}
   const fp=ev.target.closest("[data-foodplus]");if(fp){const f=day().food[+fp.dataset.foodplus];if(f){day().food.push({...f});commit();toast("Added one more ✓")}return}
   const fm=ev.target.closest("[data-foodminus]");if(fm){const i=+fm.dataset.foodminus,removed=day().food.splice(i,1)[0];commit();toast("Removed one","Undo",()=>{day().food.splice(i,0,removed);commit()});return}
   if(ev.target.closest("#snapCopy")){snapCopyList();return}
