@@ -30,6 +30,12 @@ It's a web app you add to your home screen. It needs to be hosted on an **https*
 - **Maps need internet.** The rest of the app works offline once it has opened.
 - **Prices** are approximate. Tap any price in the Budget tab to change it to what you pay.
 
+## What's new in v17
+
+- Budget & shops tab rebuilt: weekly-budget chips with per-day cost, plan grouped by shop with tick-off progress, top-8 cheapest-protein ranking in your city/currency, city-aware shop addresses with map links and online stores, prices tucked away.
+- Outside means anywhere: new Spot scan in Workouts — photograph your spot (park, field, terrace, beach, stairs, street), on-device analysis detects bar/bench/stairs/wall/open space/sand/hill/weights, tap chips to correct, and Stride builds a guided workout for that exact spot.
+- Fixed a v16 clash where the meal-budget card shared a function/field name with the weekly budget.
+
 ## What's new in v16
 
 - "Meals on my budget" card in Food: pick a per-meal budget, get the best protein-for-your-money dishes (diet-aware, aware of protein still needed today) with cost/kcal/protein per serving, one tap to the full recipe (ingredients, shop addresses, buy links, cooking steps) or to log it.
