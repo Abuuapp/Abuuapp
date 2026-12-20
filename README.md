@@ -14,8 +14,8 @@ It's a web app you add to your home screen. It needs to be hosted on an **https*
 
 ### Option B: GitHub Pages (free, uses your Abuuapp repo)
 1. On github.com, open your repo and choose **Add file → Upload files**.
-2. Drag in the *contents* of the `stride` folder (index.html, sw.js, manifest.webmanifest, the icons and the `leaflet` folder), then commit.
-3. Go to **Settings → Pages**, set Source to *Deploy from a branch* and pick `main` / `(root)`, then save.
+2. Switch to the **`gh-pages`** branch first (that is the branch Stride is served from), then choose **Add file → Upload files** and drag in the *contents* of the `stride` folder (index.html, sw.js, manifest.webmanifest, the icons, and the `ex`, `leaflet` and `lib` folders), then commit.
+3. Go to **Settings → Pages**, set Source to *Deploy from a branch* and pick `gh-pages` / `(root)`, then save.
 4. After a minute your app is at `https://abuuapp.github.io/Abuuapp/`.
 
 ## Install on your iPhone
@@ -29,3 +29,13 @@ It's a web app you add to your home screen. It needs to be hosted on an **https*
 - **Your data stays on your phone.** Use Profile → Save backup now and then.
 - **Maps need internet.** The rest of the app works offline once it has opened.
 - **Prices** are approximate. Tap any price in the Budget tab to change it to what you pay.
+
+## What's new in v8
+- **Your next move** on Home: one clear action for right now (first meal, protein gap with the cheapest fix, today's training, water, or steps), plus a day streak and a Monday–Sunday consistency row.
+- **Quick-add frequent foods** learned from your own log, **½ / 1 / 2 portion** sizes when adding food, and **Undo** when you remove food or tap +Water / +1k steps by mistake.
+- **Last 7 days** insights: average calories, protein, sleep and water, with a weight trend line.
+- **Shopping list that sticks around**: the weekly plan is saved on the phone, you can tick items off while shopping (even offline), and copy/share the list.
+- **Backup reminder** in Profile if you have never backed up or your last backup is over two weeks old.
+- Faster, safer offline cache: the app shell installs first and exercise photos cache as you view them, so updates can't be blocked by one slow image. Home-screen shortcuts for Record, Food and Workouts where the phone supports them.
+- Your existing data is untouched — v8 reads the same on-phone storage and old backups still restore.
+- **Photo check** (Workouts tab): upload a full-body front photo, plus an optional side photo, and Stride analyses alignment and proportions **on the phone** (MediaPipe pose landmarks; the photo is never uploaded and is only saved if you tick the box). It ranks your top 3 focus areas with what to do each week, combining the measurements with the areas you mark as lagging. Landmarks can't measure body fat or muscle size, so retake in the same pose and light every 4 weeks to compare.
