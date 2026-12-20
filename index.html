@@ -135,7 +135,17 @@ nav.tabs a.rec{color:var(--ink)}nav.tabs a.rec span.dotc{width:44px;height:44px;
 .exl{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
 .exthumb{width:72px;height:54px;border-radius:12px;background:#eee;display:block;overflow:hidden}
 .ph{position:relative;display:block;width:100%;height:100%;overflow:hidden;background:#e9e4dc}.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.ph img.b{animation:swap 2.6s ease-in-out infinite}@keyframes swap{0%,38%{opacity:0}50%,88%{opacity:1}100%{opacity:0}}
+.ph img.b{animation:swap 4.8s ease-in-out infinite}@keyframes swap{0%,34%{opacity:0}46%,84%{opacity:1}96%,100%{opacity:0}}
+.ph.demo{background:#211d1a;cursor:pointer}.ph.demo img{object-fit:contain}
+.ph .dlbl{position:absolute;left:10px;top:10px;z-index:2;background:rgba(20,16,12,.78);color:#fff;font-size:12px;font-weight:800;letter-spacing:.08em;padding:5px 10px;border-radius:99px}
+.ph .dlbl.b{animation:swap 4.8s ease-in-out infinite}.ph .dlbl.a{animation:swapA 4.8s ease-in-out infinite}
+@keyframes swapA{0%,34%{opacity:1}46%,84%{opacity:0}96%,100%{opacity:1}}
+.ph .dplay{position:absolute;right:10px;top:10px;z-index:2;background:rgba(20,16,12,.78);color:#fff;font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px}
+.ph.paused img.b,.ph.paused .dlbl{animation-play-state:paused}
+.locchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.locchips button{min-height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-weight:750;font-size:15px;color:var(--ink)}
+.locchips button.on{background:var(--hot);border-color:var(--hot);color:#fff}
+.locchips button span{display:block;font-size:11px;font-weight:600;opacity:.75}
 .exbig{aspect-ratio:3/2;height:auto!important;border-radius:16px}
 .dsec{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 2px;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.dsec:first-child{margin-top:0}
 .exhero{margin-top:12px}
@@ -147,6 +157,15 @@ nav.tabs a.rec{color:var(--ink)}nav.tabs a.rec span.dotc{width:44px;height:44px;
 </style>
 <section class="view" id="v-work">
   <h2>Workouts</h2>
+  <div class="card" id="locCard">
+    <div class="row between"><h3 style="margin:0">Where are you training?</h3><span class="pill" id="locPill">Home</span></div>
+    <div class="locchips" id="locChips">
+      <button data-loc="home">🏠 Home<span>no / dumbbells</span></button>
+      <button data-loc="outside">🌳 Outside<span>park, bench, bar</span></button>
+      <button data-loc="gym">🏋️ Gym<span>full equipment</span></button>
+    </div>
+    <p class="small mute" id="locNote" style="margin:10px 0 0"></p>
+  </div>
   <div class="card" id="contCard" style="display:none"></div>
   <div class="card" id="photoCard">
     <div class="row between"><h3 style="margin:0">Photo check</h3><span class="pill">On your phone only</span></div>
@@ -168,7 +187,7 @@ nav.tabs a.rec{color:var(--ink)}nav.tabs a.rec span.dotc{width:44px;height:44px;
   <div class="rtgrid"><button class="rt" data-rt="wu"><b>Warm-up</b><span>Before any workout · 3 min</span></button><button class="rt" data-rt="cd"><b>Cool-down stretches</b><span>After any workout · 5 min</span></button><button class="rt" data-rt="rwu"><b>Running warm-up</b><span>Before a run or ride · 6 min</span></button><button class="rt" data-rt="rcd"><b>Running cool-down</b><span>After a run or ride · 7 min</span></button></div>
   <h3 style="margin:18px 0 0">Programs</h3>
   <div id="progList"></div>
-  <p class="small mute">Exercise photos: free-exercise-db (public domain). Stop if anything hurts, and check with a doctor before starting hard training.</p>
+  <p class="small mute">Exercise photos: free-exercise-db dataset. Stop if anything hurts, and check with a doctor before starting hard training.</p>
 </section>
 
 <!-- RECORD -->
@@ -359,6 +378,7 @@ nav.tabs a.rec{color:var(--ink)}nav.tabs a.rec span.dotc{width:44px;height:44px;
 
 <script src="leaflet/leaflet.js"></script>
 <script src="lib/fflate.js"></script>
+<script src="ex9.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -626,7 +646,7 @@ deadbug:["Dead bug","r",3,"Lie on your back, arms up, knees at 90°|Lower opposi
 hollow:["Reverse crunch","r",3.5,"Lie on your back, knees bent, arms by your sides|Curl your hips off the floor, knees towards your chest|Lower slowly without swinging"],
 russian:["Russian twists","r",3.8,"Sit with knees bent, lean back slightly|Rotate your chest side to side|Feet down for easier, lifted for harder"],
 crunch:["Crunches","r",3.5,"Knees bent, hands across your chest|Curl shoulders off the floor using your abs|Lower with control; don't pull your neck"],
-flutter:["Flutter kicks","t",4,"Lie flat, hands under hips|Lift legs slightly and kick up and down|Keep your lower back down"],
+flutter:["Scissor kicks","t",4,"Lie on your back, hands under your hips|Lift both legs and cross them over each other, alternating|Keep your lower back pressed down; smaller movement = easier"],
 superman:["Superman hold","t",3,"Lie face down, arms forward|Lift arms, chest and legs off the floor|Hold and squeeze your back"],
 tablerow:["Inverted table rows","r",4,"Lie under a sturdy table, grip the edge|Body straight, pull your chest to the table|Lower slowly — check the table can take your weight"],
 burpee:["Tuck jumps","r",8,"Stand with feet hip-width apart|Jump and pull your knees up to your chest|Land softly and go straight into the next one"],
@@ -640,9 +660,8 @@ hang:["Dead hang","t",3,"Hang from the bar with straight arms|Keep your shoulder
 hangknee:["Hanging knee raises","r",4,"Hang from the bar|Bring knees up to your chest|Lower slowly without swinging"],
 dip:["Parallel bar dips","r",6,"Support yourself on two bars or sturdy chairs|Lower until elbows are at 90°|Push back up; lean forward slightly"],
 bandrow:["Band rows","r",4,"Anchor the band at chest height|Pull the handles to your ribs|Squeeze your shoulder blades together"],
-bandpress:["Band chest press","r",4,"Band behind your back|Press forward like a push-up|Return slowly"],
 bandpull:["Band pull-aparts","r",3,"Hold the band at shoulder height, arms straight|Pull it apart to your chest|Return slowly"],
-dbpress:["Dumbbell floor press","r",5,"Lie on the floor, dumbbells over your chest|Lower until your elbows touch the floor|Press up"],
+dbpress:["Dumbbell press (bench or floor)","r",5,"Lie on a bench or the floor, dumbbells over your chest|Lower until your elbows are just below chest level (floor: elbows touch)|Press up without clanking the weights"],
 dbshoulder:["Dumbbell shoulder press","r",5,"Dumbbells at shoulder height|Press straight overhead|Lower to your ears with control"],
 dbrow:["One-arm dumbbell row (each side)","r",5,"Hand and knee on a bench, back flat|Pull the dumbbell to your hip|Lower slowly"],
 dbcurl:["Dumbbell curls","r",3.5,"Elbows tucked at your sides|Curl the weights up|Lower slowly; don't swing"],
@@ -667,10 +686,10 @@ tripush:["Tricep pushdown","r",3.5,"Elbows pinned to your sides|Push the bar or 
 catcow:["Cat-cow","t",2.5,"On hands and knees|Arch your back up, then let it dip down|Move slowly with your breath"],
 childpose:["Child's pose","t",2,"Knees wide, sit back on your heels|Reach your arms forward|Breathe deeply"],
 hipflexor:["Hip flexor stretch (each side)","t",2.3,"Kneel on one knee|Shift your hips forward gently|Switch sides halfway"],
-hamstring:["Hamstring stretch","t",2.3,"Sit with your legs straight|Hinge forward from the hips|Reach for your toes without bouncing"],
+hamstring:["Hamstring stretch (each leg)","t",2.3,"Sit with one leg straight, the other bent with foot against your thigh|Hinge forward from the hips towards the straight leg's toes|No bouncing; switch legs halfway"],
 cobra:["Middle back stretch","t",2.3,"Stand tall, feet hip-width, hands on hips|Rotate your upper body slowly to one side|Hold, breathe, then switch sides"],
 wgs:["World's greatest stretch (each side)","r",3,"Lunge forward, hand inside your front foot|Rotate your other arm to the sky|Return and switch sides"],
-pigeon:["Lying glute stretch (each side)","t",2.3,"Lie on your back, cross one ankle over the other knee|Pull the bottom leg gently towards your chest|Switch sides halfway"],
+pigeon:["Glute stretch (each side)","t",2.3,"Sit or lie down and cross one ankle over the opposite knee|Gently pull that leg towards your chest until you feel the glute stretch|Switch sides halfway"],
 thread:["Upper back stretch","t",2.5,"Clasp your hands in front at shoulder height|Round your upper back and push your hands away|Hold and breathe slowly"],
 downdog:["Standing hamstring & calf stretch","t",2.5,"Step one foot forward, heel down, toes up|Hinge at the hips and reach towards your toes|Switch legs halfway"],
 neck:["Side neck stretch","t",2,"Sit or stand tall, shoulders relaxed|Gently tilt your ear towards one shoulder, hand helping lightly|Hold, then switch sides"],
@@ -679,6 +698,12 @@ legswing:["Front leg swings (each leg)","t",3,"Stand tall, hold a wall or pole i
 buttkick:["Butt kicks","t",7,"Jog on the spot|Kick your heels up towards your glutes|Stay light and quick"],
 walkeasy:["Easy walk","t",3.5,"Walk at a relaxed pace|Breathe through your nose|Let your heart rate settle (or rise gently)"],
 calfstretch:["Calf stretch against a wall (each leg)","t",2.3,"Hands on a wall, one leg back|Keep the back heel down and knee straight|Lean in until you feel the calf stretch; switch halfway"],
+walklunge:["Walking lunges (each leg)","r",5,"Step forward into a long lunge|Lower until both knees are near 90°|Push through the front heel and step straight into the next lunge"],
+stepup:["Step-ups (each leg)","r",5,"Face a bench or sturdy step|Drive through the top foot to stand tall, knee up|Lower slowly; finish all reps, then switch legs"],
+inclinepush:["Incline push-ups (bench)","r",3.5,"Hands on a bench, bed or step, body in one straight line|Lower your chest to the edge|Push back up — higher surface = easier"],
+skipping:["Fast skipping","t",9,"Skip on the spot, light and quick|Drive your knees up, opposite arm swings|Stay on the balls of your feet"],
+boxjump:["Box / bench jumps","r",8,"Stand facing a sturdy bench or box|Jump up and land softly with both feet|Step down (don't jump down) and repeat"],
+slbridge:["Single-leg glute bridge (each leg)","r",4,"Lie on your back, one foot flat, other leg straight up|Squeeze the glute and lift your hips level|Hold 1 s, lower slowly; switch legs"],
 quadstretch:["Side-lying quad stretch (each leg)","t",2.3,"Lie on your side, head resting on your arm|Pull your top heel towards your glute|Keep knees together; switch sides halfway"]};
 const ROUT={wu:{n:"Warm-up",sub:"Before any workout · loosens joints and raises your heart rate",x:[["arm",30],["jjack",40],["squat",10],["wgs",4],["catcow",30]]},cd:{n:"Cool-down stretches",sub:"After any workout · helps recovery",x:[["childpose",40],["cobra",30],["hamstring",40],["hipflexor",40],["quadstretch",40],["neck",30]]},rwu:{n:"Running warm-up",sub:"6 minutes before a run or ride",x:[["walkeasy",120],["legswing",40],["highknee",30],["buttkick",30],["lunge",8],["calf",15]]},rcd:{n:"Running cool-down",sub:"After a run or ride · calves, quads, hamstrings, hips",x:[["walkeasy",120],["calfstretch",40],["quadstretch",40],["hamstring",45],["hipflexor",40],["pigeon",45]]}};
 const rtx=k=>k?ROUT[k].x.map(([id,v])=>({id,sets:1,v,timed:XL[id][1]==="t"})):[];
@@ -688,30 +713,38 @@ const PROGS=[
   ["Upper push",[["pushup",3,10],["pike",3,8],["chairdip",3,10],["plank",3,30]]],
   ["Lower body",[["squat",3,15],["lunge",3,10],["bridge",3,15],["wallsit",3,30],["calf",3,20]]],
   ["Core",[["plank",3,30],["bicycle",3,16],["legraise",3,10],["sideplank",2,25],["superman",3,20]]],
-  ["Pull & back",[["tablerow",4,8],["superman",3,25],["bridge",3,15],["hollow",3,12]]],
-  ["Full body",[["burpee",3,8],["pushup",3,10],["squat",3,15],["mclimb",3,30]]],
+  ["Back & posture",[["tablerow",4,8],["superman",3,25],["hollow",3,12],["sideplank",2,25]]],
+  ["Full body",[["burpee",3,8],["pushup",3,10],["squat",3,15],["tablerow",3,8],["mclimb",3,30]]],
   ["HIIT",[["jjack",3,40],["jumpsquat",3,12],["highknee",3,30],["burpee",3,8],["mclimb",3,30]],30],
   ["Mobility",[["catcow",1,45],["wgs",2,5],["hipflexor",2,40],["hamstring",2,40],["childpose",1,60]],10]]},
  {id:"calx",n:"Calisthenics with equipment",sub:"Pull-up bar, dip bars or chairs, band",art:"bar",c:["#e5eaf0","#d8e0e8"],rest:75,d:[
   ["Pull",[["negpull",4,5],["chinup",3,5],["bandrow",3,12],["hang",3,20]]],
-  ["Push",[["dip",4,8],["pushup",3,12],["bandpress",3,12],["pike",3,8]]],
+  ["Push",[["dip",4,8],["pushup",3,12],["inclinepush",3,12],["pike",3,8]]],
   ["Legs",[["bulgarian",3,10],["jumpsquat",3,10],["bridge",3,15],["calf",3,20]]],
   ["Core on the bar",[["hangknee",3,10],["hollow",3,12],["sideplank",2,30],["russian",3,20]]],
   ["Upper body",[["pullup",3,5],["dip",3,10],["bandpull",3,15],["diamond",3,8]]],
   ["Full body",[["pullup",3,5],["dip",3,8],["jumpsquat",3,10],["burpee",3,8]]],
   ["Mobility",[["hang",2,20],["catcow",1,45],["thread",2,30],["pigeon",2,40],["childpose",1,60]],10]]},
+ {id:"out",n:"Outside / park",sub:"Bench, steps and a pull-up bar",art:"out",c:["#e2ecdc","#cfe0c4"],rest:60,d:[
+  ["Park strength",[["inclinepush",3,12],["walklunge",3,10],["stepup",3,8],["slbridge",3,10]]],
+  ["Pull & push",[["pullup",3,5],["dip",3,8],["chinup",3,5],["pushup",3,12],["hang",3,20]]],
+  ["Legs",[["bulgarian",3,10],["boxjump",3,6],["walklunge",3,12],["calf",3,20]]],
+  ["Conditioning",[["skipping",3,40],["burpee",3,8],["mclimb",3,30],["jumpsquat",3,10]],30],
+  ["Core",[["plank",3,40],["bicycle",3,20],["hangknee",3,10],["sideplank",2,30]]],
+  ["Full body",[["pullup",3,5],["inclinepush",3,12],["stepup",3,10],["burpee",3,8]]],
+  ["Mobility",[["catcow",1,45],["wgs",2,5],["hipflexor",2,40],["calfstretch",2,40],["childpose",1,60]],10]]},
  {id:"gym",n:"Gym",sub:"Barbells, cables and machines",art:"gym",c:["#ebe7e1","#ddd8d0"],rest:90,d:[
   ["Push",[["bench",4,8],["incdb",3,10],["ohp",3,8],["tripush",3,12],["dblateral",3,12]]],
   ["Pull",[["deadlift",3,5],["latpd",4,10],["cablerow",3,10],["facepull",3,15],["dbcurl",3,12]]],
   ["Legs",[["backsquat",4,8],["legpress",3,12],["dbrdl",3,10],["legcurl",3,12],["calf",3,15]]],
   ["Upper",[["incdb",3,10],["bbrow",4,8],["dbshoulder",3,10],["dbcurl",3,10],["dbtri",3,12]]],
-  ["Lower",[["deadlift",4,5],["bulgarian",3,10],["legcurl",3,12],["calf",4,15],["legraise",3,12]]],
+  ["Lower",[["legpress",3,12],["bulgarian",3,10],["legcurl",3,12],["calf",4,15],["legraise",3,12]]],
   ["Full body",[["backsquat",3,8],["bench",3,8],["bbrow",3,8],["plank",3,40]]],
   ["Conditioning",[["jjack",3,45],["mclimb",3,30],["bicycle",3,20],["plank",3,40]],30]]},
  {id:"home",n:"Home gym",sub:"Dumbbells or a kettlebell",art:"home",c:["#f2e9d8","#e7dac2"],rest:60,d:[
   ["Push",[["dbpress",4,10],["dbshoulder",3,10],["pushup",3,12],["dbtri",3,12]]],
   ["Pull",[["dbrow",4,10],["dbcurl",3,12],["superman",3,25],["kbswing",3,15]]],
-  ["Legs",[["goblet",4,12],["dbrdl",3,10],["dblunge",3,10],["calf",3,20]]],
+  ["Legs",[["goblet",4,12],["dbrdl",3,10],["dblunge",3,10],["slbridge",2,10],["calf",3,20]]],
   ["Core",[["russian",3,20],["plank",3,40],["deadbug",3,12],["legraise",3,12]]],
   ["Upper",[["dbpress",3,10],["dbrow",3,10],["dblateral",3,12],["dbcurl",3,10]]],
   ["Full body",[["kbswing",4,15],["goblet",3,12],["dbpress",3,10],["dbrow",3,10]]],
@@ -732,12 +765,18 @@ const PROGS=[
   ["Hips & legs",[["hipflexor",2,40],["pigeon",2,45],["hamstring",2,40],["childpose",1,60]]],
   ["Spine",[["catcow",2,45],["thread",2,30],["cobra",2,30],["childpose",1,60]]],
   ["Full flow",[["wgs",2,5],["downdog",2,30],["pigeon",2,40],["cobra",2,30]]],
-  ["Runner's recovery",[["hamstring",2,45],["hipflexor",2,45],["calf",1,15],["downdog",2,30]]],
+  ["Runner's recovery",[["hamstring",2,45],["hipflexor",2,45],["calfstretch",2,40],["downdog",2,30]]],
   ["Upper body",[["neck",1,45],["arm",1,40],["thread",2,30],["childpose",1,60]]],
   ["Lower back",[["catcow",2,45],["bridge",2,12],["childpose",2,45],["cobra",1,30]]],
   ["Deep stretch",[["pigeon",2,60],["hamstring",2,60],["hipflexor",2,60]]]]}];
-function progDays(P){const W=P.weeks||4,out=[];for(let w=0;w<W;w++)P.d.forEach((t,i)=>{const rest=t[2]??P.rest;const nw=["mob","micro"].includes(P.id);out.push({n:out.length+1,t:t[0],rest,wu:nw?null:"wu",cd:nw?null:"cd",x:t[1].map(([id,sets,v])=>{const timed=XL[id][1]==="t";return{id,sets:Math.min(sets+(w>=2&&sets>1?1:0),5),v:timed?v+10*w:v+2*w,timed}})})});return out}
-const dayMin=(d)=>Math.round(d.x.reduce((s,e)=>s+e.sets*((e.timed?e.v:e.v*3)+d.rest),0)/60)+1+rtMin(d.wu)+rtMin(d.cd);
+const BIGREST=new Set(["bench","backsquat","deadlift","legpress","pullup","chinup","dip","ohp","bbrow","latpd","goblet","kbswing","bulgarian","boxjump"]);
+const SMALLREST=new Set(["plank","sideplank","crunch","bicycle","deadbug","hollow","russian","flutter","superman","calf","dbcurl","dblateral","tripush","facepull","bandpull","neck","arm"]);
+function exRest(P,dayRest,id){if(dayRest<=30)return dayRest;if(BIGREST.has(id))return Math.max(dayRest,90);if(SMALLREST.has(id))return Math.min(dayRest,45);return dayRest}
+function progDays(P){const W=P.weeks||4,out=[];for(let w=0;w<W;w++)P.d.forEach((t,i)=>{const rest=t[2]??P.rest;const nw=["mob","micro"].includes(P.id);out.push({n:out.length+1,t:t[0],rest,wu:nw?null:"wu",cd:nw?null:"cd",x:t[1].map(([id,sets,v])=>{const timed=XL[id][1]==="t";
+  const nv=timed?Math.min(v+5*w,75):Math.min(v+w*(v>=12?2:1),v+6);
+  const ns=(w>=2&&sets>1&&sets<4&&rest>30)?sets+1:sets;
+  return{id,sets:ns,v:nv,timed,rest:exRest(P,rest,id)}})})});return out}
+const dayMin=(d)=>Math.round(d.x.reduce((s,e)=>s+e.sets*((e.timed?e.v:e.v*3)+(e.rest??d.rest)),0)/60)+1+rtMin(d.wu)+rtMin(d.cd);
 const dayKcal=(d)=>{const met=d.x.reduce((s,e)=>s+XL[e.id][2],0)/d.x.length;return Math.round(met*kg()*dayMin(d)/60)};
 function art(kind,c){const g=`<defs><linearGradient id="g${kind}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs><rect width="120" height="120" fill="url(#g${kind})"/><circle cx="96" cy="22" r="38" fill="#fff" opacity=".45"/>`,st='fill="none" stroke="#6e6459" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
   const k={cal:`<line x1="14" y1="96" x2="106" y2="96" stroke="#6e6459" stroke-opacity=".35" stroke-width="3"/><circle cx="28" cy="56" r="8" fill="#6e6459"/><path d="M36 62 L92 78" ${st}/><path d="M42 64 L42 92 M92 78 L100 92" ${st}/>`,
@@ -746,13 +785,23 @@ function art(kind,c){const g=`<defs><linearGradient id="g${kind}" x1="0" y1="0" 
    home:`<path d="M22 46 L58 46" ${st}/><rect x="14" y="34" width="10" height="24" rx="3" fill="#6e6459"/><rect x="56" y="34" width="10" height="24" rx="3" fill="#6e6459"/><path d="M78 62 a14 14 0 0 1 28 0" ${st}/><circle cx="92" cy="84" r="18" fill="#6e6459"/>`,
    abs:[0,1,2].map(r=>[0,1].map(cc=>`<rect x="${38+cc*24}" y="${24+r*26}" width="20" height="22" rx="7" fill="#6e6459" opacity="${.95-r*.15}"/>`).join("")).join(""),
    micro:`<circle cx="60" cy="66" r="34" ${st}/><path d="M60 66 L60 46 M60 66 L74 74 M52 22 L68 22 M60 22 L60 32" ${st}/>`,
-   mob:`<circle cx="60" cy="30" r="9" fill="#6e6459"/><path d="M60 40 L60 72 M60 50 L36 30 M60 50 L84 30 M30 92 Q60 70 90 92 M60 72 L36 92 M60 72 L84 92" ${st}/>`}[kind];
+   mob:`<circle cx="60" cy="30" r="9" fill="#6e6459"/><path d="M60 40 L60 72 M60 50 L36 30 M60 50 L84 30 M30 92 Q60 70 90 92 M60 72 L36 92 M60 72 L84 92" ${st}/>`,
+   out:`<circle cx="92" cy="24" r="12" fill="#c9a24b"/><path d="M34 96 L34 58 M34 58 a20 20 0 1 1 0.1 0" ${st}/><path d="M12 96 L108 96 M58 96 L58 78 L92 78 L92 96" ${st}/>`}[kind];
   return`<svg class="art" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}${k}</svg>`}
 const progDone=id=>(S.prog||{})[id]||0;
+const LOCS={home:{n:"Home",note:"Home picks need no equipment or just dumbbells. A sturdy chair and a bed edge cover dips and incline push-ups.",ids:["cal","home","abs","micro","mob"]},
+ outside:{n:"Outside",note:"Outside picks use a park bench, steps and a pull-up bar. No bar nearby? Swap pull-ups for table rows at home.",ids:["out","cal","calx","abs","micro","mob"]},
+ gym:{n:"Gym",note:"Gym picks use barbells, cables and machines, with longer rests on the big lifts.",ids:["gym","calx","home","abs","mob"]}};
+const PROGLOC={cal:"🏠 Home · 🌳 Outside",calx:"🌳 Outside · 🏋️ Gym",out:"🌳 Outside",gym:"🏋️ Gym",home:"🏠 Home",abs:"🏠 Home · 🌳 Outside",micro:"🏠 Home · 🌳 Outside",mob:"Anywhere"};
+function curLoc(){if(!LOCS[S.loc])S.loc=(S.profile&&+S.profile.eq===2)?"gym":"home";return S.loc}
 function renderWork(){S.prog=S.prog||{};renderPhotoPrev();
+  const loc=curLoc();document.querySelectorAll("#locChips button").forEach(b=>b.classList.toggle("on",b.dataset.loc===loc));
+  $("#locPill").textContent=LOCS[loc].n;$("#locNote").textContent=LOCS[loc].note;
   const cont=PROGS.filter(P=>progDone(P.id)>0&&progDone(P.id)<progDays(P).length).sort((a,b)=>(S.progAt?.[b.id]||0)-(S.progAt?.[a.id]||0))[0];
   const cc=$("#contCard");if(cont){const days=progDays(cont),d=days[progDone(cont.id)];cc.style.display="";cc.innerHTML=`<div class="lbl">Continue</div><h3 style="margin:4px 0">${esc(cont.n)} · Day ${d.n}: ${esc(d.t)}</h3><p class="small mute" style="margin:0 0 10px">${dayMin(d)} min · ~${dayKcal(d)} kcal${recoveryNote()}</p><button class="btn go wide" data-day="${cont.id}:${d.n-1}">Open workout</button>`}else cc.style.display="none";
-  $("#progList").innerHTML=PROGS.map(P=>{const n=progDays(P).length,dn=progDone(P.id);return`<div class="prog" data-prog="${P.id}" role="button" tabindex="0">${art(P.art,P.c)}<div><b>${esc(P.n)}</b><span class="small mute">${n} workouts${dn?` · ${dn} done`:""}</span>${dn?`<div class="pbar"><i style="width:${dn/n*100}%"></i></div>`:""}</div><span class="chev">›</span></div>`}).join("")}
+  const rec=LOCS[loc].ids.map(id=>PROGS.find(P=>P.id===id)).filter(Boolean),rest=PROGS.filter(P=>!rec.includes(P));
+  const row=P=>{const n=progDays(P).length,dn=progDone(P.id);return`<div class="prog" data-prog="${P.id}" role="button" tabindex="0">${art(P.art,P.c)}<div><b>${esc(P.n)}</b><span class="small mute">${PROGLOC[P.id]||""} · ${n} workouts${dn?` · ${dn} done`:""}</span>${dn?`<div class="pbar"><i style="width:${dn/n*100}%"></i></div>`:""}</div><span class="chev">›</span></div>`};
+  $("#progList").innerHTML=`<div class="dsec"><span>Recommended for ${LOCS[loc].n.toLowerCase()}</span></div>`+rec.map(row).join("")+(rest.length?`<div class="dsec"><span>Everything else</span></div>`+rest.map(row).join(""):"")}
 let curProg=null,curDay=null;
 function openProg(id){const P=PROGS.find(x=>x.id===id),days=progDays(P),dn=Math.min(progDone(id),days.length-1);curProg=P;
   $("#pgHero").innerHTML=art(P.art,P.c).replace('class="art"','');$("#pgName").textContent=P.n;$("#pgSub").textContent=P.sub+` · ${days.length} workouts`;
@@ -765,16 +814,28 @@ function showDay(d,title,meta,sub){$("#dyName").textContent=title;$("#dyMeta").t
   $("#dyList").innerHTML=sec("Warm-up",rtx(d.wu),d.wu?`${rtMin(d.wu)} min`:"")+sec(d.wu||d.cd?"Workout":"Exercises",d.x)+sec("Cool-down",rtx(d.cd),d.cd?`${rtMin(d.cd)} min`:"");
   $("#sDay").classList.add("on");$("#sDay").scrollTop=0}
 function openDay(pid,i){const P=PROGS.find(x=>x.id===pid),d=progDays(P)[i];curDay={P,d,i};
-  showDay(d,`Day ${d.n}: ${d.t}`,`${dayMin(d)} min · ~${dayKcal(d)} kcal`,`${P.n} · rest ${d.rest} s between sets${d.wu?" · warm-up and cool-down included":""}${recoveryNote()}`)}
+  showDay(d,`Day ${d.n}: ${d.t}`,`${dayMin(d)} min · ~${dayKcal(d)} kcal`,`${P.n} · rest ${d.rest} s between sets (longer on big lifts) · leave ~2 reps in the tank${d.wu?" · warm-up and cool-down included":""}${recoveryNote()}`)}
 function openRoutine(k){const r=ROUT[k],d={n:0,t:r.n,rest:5,x:rtx(k),wu:null,cd:null};curDay={P:{id:"rt",n:r.n},d,i:-1,rt:k};
   showDay(d,r.n,`${rtMin(k)} min`,r.sub)}
 /* ---------- EXERCISE DEMO ANIMATIONS ---------- */
-const STILL={hang:0,wallsit:1};
-function fig(id,cls="exfig"){const one=STILL[id];if(one!=null)return`<span class="ph ${cls}"><img src="ex/${id}-${one}.jpg" alt="" loading="lazy"></span>`;
-  return`<span class="ph ${cls}"><img src="ex/${id}-0.jpg" alt="" loading="lazy"><img class="b" src="ex/${id}-1.jpg" alt="" loading="lazy"></span>`}
+const STILL={hang:0,wallsit:1,plank:1,sideplank:1,calfstretch:0,quadstretch:1,childpose:1,neck:1,walkeasy:0};
+const SWAP=new Set(["kbswing"]); // dataset pair is finish->start
+const BEST={pushup:0,pike:0,diamond:0,chairdip:0,mclimb:0,burpee:1,arm:0,legswing:0,dbtri:0,kbswing:0,bench:0,deadlift:0,hang:0,calfstretch:0,walkeasy:0};
+const MUSCLE={pushup:"Chest · shoulders · triceps",pike:"Shoulders · upper chest",diamond:"Triceps · chest",chairdip:"Triceps · chest",inclinepush:"Chest · shoulders · triceps",dip:"Chest · triceps",dbpress:"Chest · triceps",bench:"Chest · triceps",incdb:"Upper chest · shoulders",dbshoulder:"Shoulders",ohp:"Shoulders · triceps",dblateral:"Side shoulders",facepull:"Rear shoulders · upper back",pullup:"Back · biceps",chinup:"Back · biceps",negpull:"Back · biceps",hang:"Grip · shoulders",hangknee:"Core · hip flexors",tablerow:"Back · biceps",bandrow:"Back · biceps",bandpull:"Rear shoulders",dbrow:"Back · biceps",bbrow:"Back · biceps",latpd:"Back · biceps",cablerow:"Back · biceps",dbcurl:"Biceps",dbtri:"Triceps",tripush:"Triceps",squat:"Quads · glutes",lunge:"Quads · glutes",walklunge:"Quads · glutes",bulgarian:"Quads · glutes",goblet:"Quads · glutes",backsquat:"Quads · glutes · back",legpress:"Quads · glutes",stepup:"Quads · glutes",boxjump:"Leg power · calves",jumpsquat:"Leg power",bridge:"Glutes · hamstrings",slbridge:"Glutes · hamstrings",dbrdl:"Hamstrings · glutes",deadlift:"Glutes · hamstrings · back",kbswing:"Glutes · hamstrings · back",legcurl:"Hamstrings",calf:"Calves",wallsit:"Quads",plank:"Core",sideplank:"Obliques · core",mclimb:"Core · conditioning",bicycle:"Abs · obliques",legraise:"Lower abs",deadbug:"Deep core",hollow:"Abs",russian:"Obliques",crunch:"Abs",flutter:"Lower abs",superman:"Lower back · glutes",burpee:"Full body · conditioning",jjack:"Conditioning",highknee:"Conditioning · hip flexors",skipping:"Calves · conditioning",dblunge:"Quads · glutes"};
+const ALT={pullup:"No bar? Do inverted table rows at home instead.",chinup:"No bar? Do inverted table rows at home instead.",dip:"No bars? Use two sturdy chairs, or chair dips.",boxjump:"No sturdy bench? Do jump squats instead.",tablerow:"Check the table is heavy and won't tip before you hang from it.",stepup:"Use a staircase step or a sturdy low wall.",inclinepush:"A bed edge, sofa arm or staircase step all work."};
+const exSrc=(id,j)=>(window.__EXIMG&&window.__EXIMG[id+"-"+j])||`ex/${id}-${j}.jpg`;
+function fig(id,cls="exfig"){
+  if(cls==="exfig"){const one=STILL[id]??BEST[id]??1;return`<span class="ph ${cls}"><img src="${exSrc(id,one)}" alt="" loading="lazy"></span>`}
+  const one=STILL[id];
+  if(one!=null)return`<span class="ph demo ${cls}"><img src="${exSrc(id,one)}" alt=""><span class="dlbl">HOLD THIS POSITION</span></span>`;
+  const a=SWAP.has(id)?1:0,b=1-a;
+  return`<span class="ph demo ${cls}"><img src="${exSrc(id,a)}" alt=""><img class="b" src="${exSrc(id,b)}" alt=""><span class="dlbl a">START</span><span class="dlbl b">FINISH</span><span class="dplay">❚❚ Pause</span></span>`}
 function openEx(id){const x=XL[id];$("#exBody").innerHTML=`<div class="exhero">${fig(id,"exbig")}</div><h2 style="margin:12px 0 4px">${esc(x[0])}</h2><p class="small mute" style="margin:0 0 12px">${x[1]==="t"?"Timed exercise":"Reps exercise"}</p>
   <div class="card"><h3>How to do it</h3><ol class="pl-cues" style="padding-left:20px">${x[3].split("|").map(c=>`<li style="margin:4px 0">${esc(c)}</li>`).join("")}</ol></div>
-  <p class="small mute" style="margin:8px 0 0;text-align:center">The photos switch between the start and end of the movement. Move slowly and with control.</p>`;$("#sEx").classList.add("on");$("#sEx").scrollTop=0}
+  ${MUSCLE[id]?`<p class="small" style="margin:10px 0 0"><b>Works:</b> ${esc(MUSCLE[id])}</p>`:""}
+  <p class="small" style="margin:6px 0 0"><b>Tempo:</b> ${x[1]==="t"?"get into position, then breathe steadily — quality over seconds":"about 2 seconds down, 1 second up; stop the set when your form breaks"}</p>
+  ${ALT[id]?`<p class="small" style="margin:6px 0 0"><b>No equipment?</b> ${esc(ALT[id])}</p>`:""}
+  <p class="small mute" style="margin:8px 0 0;text-align:center">The demo loops START → FINISH. Tap it to pause on either position.</p>`;$("#sEx").classList.add("on");$("#sEx").scrollTop=0}
 
 
 /* ---------- PHOTO CHECK (on-device pose landmarks) ---------- */
@@ -937,7 +998,7 @@ let PL=null,plTimer=null,actx=null;
 function beep(f=880,ms=160){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.25,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+ms/1000);o.start();o.stop(actx.currentTime+ms/1000)}catch(e){}}
 function savePl(){try{if(PL)localStorage.setItem("stride-pl",JSON.stringify(PL));else localStorage.removeItem("stride-pl")}catch(e){}}
 function startPlayer(){const{P,d,i,rt}=curDay,steps=[],blocks=[[rtx(d.wu),"WARM-UP",5],[d.x,rt?"STRETCH":"",d.rest],[rtx(d.cd),"COOL-DOWN",5]].filter(b=>b[0].length);
-  blocks.forEach(([xs,blk,rest],bi)=>xs.forEach((e,ei)=>{for(let s=1;s<=e.sets;s++){steps.push({k:"work",id:e.id,set:s,sets:e.sets,v:e.v,timed:e.timed,blk});const last=bi===blocks.length-1&&ei===xs.length-1&&s===e.sets;if(!last)steps.push({k:"rest",v:blk?(ei===xs.length-1?15:rest):s===e.sets?Math.max(rest,30):rest})}}));
+  blocks.forEach(([xs,blk,rest],bi)=>xs.forEach((e,ei)=>{const er=e.rest??rest;for(let s=1;s<=e.sets;s++){steps.push({k:"work",id:e.id,set:s,sets:e.sets,v:e.v,timed:e.timed,blk});const last=bi===blocks.length-1&&ei===xs.length-1&&s===e.sets;if(!last)steps.push({k:"rest",v:blk?(ei===xs.length-1?15:rest):s===e.sets?Math.max(er,30):er})}}));
   const all=[...rtx(d.wu),...d.x,...rtx(d.cd)],met=all.reduce((s,e)=>s+XL[e.id][2],0)/all.length;
   PL={pid:P.id,di:i,rt:rt||null,met,pname:P.n,dname:rt?P.n:`Day ${d.n} ${d.t}`,name:rt?P.n:`${P.n} · Day ${d.n}`,title:rt?"Guided routine":d.t,steps,i:-1,phase:"ready",endAt:Date.now()+5000,paused:null,start:Date.now(),done:0};
   beep(660);lockScreen();$("#sDay").classList.remove("on");$("#sProgram").classList.remove("on");$("#sPlayer").classList.add("on");say(`Get ready. First: ${XL[steps[0].id][0]}`);plRun()}
@@ -974,7 +1035,9 @@ function plFinish(){clearInterval(plTimer);const mins=Math.max(1,Math.round((Dat
 function plSave(){day().ex.push({n:PL.rt?PL.pname:`${PL.pname}: ${PL.dname}`,min:PL.result.mins,kcal:PL.result.kc,prog:PL.rt?null:PL.pid});
   if(!PL.rt){const P=PROGS.find(x=>x.id===PL.pid);S.prog=S.prog||{};S.progAt=S.progAt||{};S.prog[P.id]=Math.max(progDone(P.id),PL.di+1)%(progDays(P).length+1);S.progAt[P.id]=Date.now()}PL=null;savePl();save();$("#sPlayer").classList.remove("on");try{R.state==="idle"&&R.lock&&R.lock.release()}catch(e){}toast("Workout saved ✓");render()}
 function restorePl(){try{const o=JSON.parse(localStorage.getItem("stride-pl")||"null");if(!o)return;PL=o;$("#sPlayer").classList.add("on");if(PL.phase==="end")plFinish();else{plRun();lockScreen()}}catch(e){}}
-document.addEventListener("click",ev=>{if(ev.target.closest("a"))return;const b=ev.target.closest("button,[data-prog],[data-day],[data-ex],[data-rt]");if(!b)return;
+document.addEventListener("click",ev=>{const demo=ev.target.closest(".ph.demo");if(demo){demo.classList.toggle("paused");const pl=demo.querySelector(".dplay");if(pl)pl.textContent=demo.classList.contains("paused")?"▶ Play":"❚❚ Pause";return}
+  const locBtn=ev.target.closest("[data-loc]");if(locBtn){S.loc=locBtn.dataset.loc;save();renderWork();toast("Training at: "+LOCS[S.loc].n);return}
+  if(ev.target.closest("a"))return;const b=ev.target.closest("button,[data-prog],[data-day],[data-ex],[data-rt]");if(!b)return;
   if(b.dataset.prog){openProg(b.dataset.prog);return}
   if(b.dataset.day){const[p,i]=b.dataset.day.split(":");openDay(p,+i);return}
   if(b.dataset.ex){openEx(b.dataset.ex);return}
