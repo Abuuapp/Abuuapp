@@ -526,6 +526,17 @@ const addFood=(f,mult=1)=>day().food.push({n:mult===1?f.n:`${f.n} (${mult===0.5?
 // [name, classifier prompt, kcal/serving, protein g/serving, minutes,
 //  ingredients for 2 servings: [item, qty, unit, shop, approx ₹ for that qty], steps]
 const SHOPN={veg:"HOPCOMS / Devaraja Market",dairy:"Nandini milk booth",meat:"Local meat shop",fish:"Fish stalls, Devaraja Market",egg:"Egg centre / Devaraja Market",kirana:"Kirana / wholesale shop",super:"Smart Bazaar / supermarket"};
+const SHOPINFO={
+ veg:{addr:"Devaraja Market, Sayyaji Rao Rd, Devaraja Mohalla, Mysuru 570001 (or your nearest HOPCOMS outlet)",q:"Devaraja Market Mysuru"},
+ dairy:{addr:"Nandini booths are in every area — tap Map for the nearest",q:"Nandini milk booth Mysuru"},
+ meat:{addr:"Neighbourhood meat shop — tap Map for the nearest (cheaper than apps)",q:"meat shop near me Mysuru"},
+ fish:{addr:"Fish stalls inside Devaraja Market, Sayyaji Rao Rd, Mysuru 570001 — go early morning",q:"Devaraja Market Mysuru fish"},
+ egg:{addr:"Egg centres / Devaraja Market, Sayyaji Rao Rd, Mysuru 570001 — buy a tray of 30",q:"egg centre Mysuru"},
+ kirana:{addr:"Any kirana / wholesale shop — loose by weight is cheapest; wholesale near Devaraja Market",q:"wholesale grocery shop Mysuru"},
+ super:{addr:"Reliance Smart Bazaar, BM Habitat Mall, Gokulam Main Rd, Jayalakshmipuram, Mysuru 570012",q:"Reliance Smart Bazaar BM Habitat Mall Mysuru"}};
+const buyLinks=n=>{const q=encodeURIComponent(n.replace(/\(.*?\)/g,"").split("/")[0].trim());
+  return `<a href="https://blinkit.com/s/?q=${q}" target="_blank" rel="noopener">Blinkit</a> · <a href="https://www.bigbasket.com/ps/?q=${q}" target="_blank" rel="noopener">BigBasket</a> · <a href="https://www.zepto.com/search?query=${q}" target="_blank" rel="noopener">Zepto</a>`};
+const mapLink=code=>{const i=SHOPINFO[code];return i?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(i.q)}" target="_blank" rel="noopener">📍 Map</a>`:""};
 const RECIPES=[
 ["Chicken biryani","a photo of chicken biryani, Indian spiced rice with chicken pieces",620,32,60,
  [["Basmati rice",300,"g","kirana",36],["Chicken curry cut",500,"g","meat",140],["Curd",150,"g","dairy",10],["Onions",3,"pc","veg",15],["Tomatoes",2,"pc","veg",12],["Ginger-garlic paste",2,"tbsp","kirana",8],["Biryani masala + whole spices",2,"tbsp","kirana",15],["Mint + coriander",1,"bunch","veg",10],["Ghee / oil",3,"tbsp","kirana",18],["Saffron milk / turmeric milk",60,"ml","dairy",4]],
@@ -683,8 +694,8 @@ async function snapAnalyse(file){
   SNAP.busy=false}
 function showRecipe(r,ranked){
   SNAP.cur=r;const f=SNAP.serv/2;
-  const ing=r[5].map(([n,q,u,shop,c])=>[n,Math.round(q*f*10)/10,u,SHOPN[shop]||shop,Math.round(c*f)]);
-  const total=ing.reduce((s,x)=>s+x[4],0);
+  const ing=r[5].map(([n,q,u,shop,c])=>({n,q:Math.round(q*f*10)/10,u,shop,c:Math.round(c*f)}));
+  const total=ing.reduce((s,x)=>s+x.c,0);
   const yt="https://www.youtube.com/results?search_query="+encodeURIComponent(r[0]+" recipe step by step");
   $("#snapOut").innerHTML=`
    ${ranked?`<div class="lbl" style="margin-top:14px">Best guesses — tap to switch</div>
@@ -693,7 +704,8 @@ function showRecipe(r,ranked){
    <p class="small mute" style="margin:0 0 10px">⏱ ~${r[4]} min · ${r[2]} kcal · ${r[3]} g protein per serving · ingredients ≈ ${rs(total)} for ${SNAP.serv} serving${SNAP.serv>1?"s":""} in Mysuru</p>
    <div class="portion" role="group" aria-label="Servings">${[1,2,4].map(n=>`<button data-serv="${n}" class="${SNAP.serv===n?"on":""}">${n} serving${n>1?"s":""}</button>`).join("")}</div>
    <div class="lbl" style="margin-top:12px">Ingredients & where to buy (Mysuru)</div>
-   <ul class="list">${ing.map(x=>`<li><span>${esc(x[0])} — <b>${x[1]} ${esc(x[2])}</b><br><span class="small mute">${esc(x[3])}</span></span><span class="num">~${rs(x[4])}</span></li>`).join("")}</ul>
+   <ul class="list">${ing.map(x=>`<li><span>${esc(x.n)} — <b>${x.q} ${esc(x.u)}</b><br><span class="small mute">${esc(SHOPN[x.shop]||x.shop)} — ${esc((SHOPINFO[x.shop]||{}).addr||"")}</span><br><span class="small">${mapLink(x.shop)} · 🛒 ${buyLinks(x.n)}</span></span><span class="num">~${rs(x.c)}</span></li>`).join("")}</ul>
+   <p class="small mute" style="margin:6px 0 0">Online links open that ingredient's search — delivery depends on your area in Mysuru (Blinkit/Zepto are fastest where available).</p>
    <div class="lbl" style="margin-top:12px">How to cook it</div>
    <ol style="margin:6px 0;padding-left:20px">${r[6].map(st=>`<li style="margin:6px 0">${esc(st)}</li>`).join("")}</ol>
    <div class="g2" style="margin-top:12px">
@@ -705,7 +717,7 @@ function showRecipe(r,ranked){
   $("#snapOut").scrollIntoView({behavior:"smooth",block:"nearest"})}
 function snapCopyList(){
   const r=SNAP.cur;if(!r)return;const f=SNAP.serv/2;
-  const txt=`${r[0]} — shopping list (${SNAP.serv} servings)\n`+r[5].map(([n,q,u,shop,c])=>`• ${n} — ${Math.round(q*f*10)/10} ${u} (${SHOPN[shop]||shop}, ~${rs(c*f)})`).join("\n");
+  const txt=`${r[0]} — shopping list (${SNAP.serv} servings)\n`+r[5].map(([n,q,u,shop,c])=>`• ${n} — ${Math.round(q*f*10)/10} ${u} (${SHOPN[shop]||shop}${SHOPINFO[shop]?", "+SHOPINFO[shop].addr:""}, ~${rs(c*f)})`).join("\n");
   if(navigator.share)navigator.share({text:txt}).catch(()=>{});
   else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast("Shopping list copied ✓"))}
 

@@ -30,6 +30,10 @@ It's a web app you add to your home screen. It needs to be hosted on an **https*
 - **Maps need internet.** The rest of the app works offline once it has opened.
 - **Prices** are approximate. Tap any price in the Budget tab to change it to what you pay.
 
+## What's new in v11
+
+- Food snap ingredients now carry real Mysuru shop addresses (Devaraja Market, Smart Bazaar BM Habitat Mall, nearest Nandini booth / meat shop / kirana via Map links) and direct online buy links per ingredient (Blinkit, BigBasket, Zepto search).
+
 ## What's new in v10
 
 - **Food snap** (Food tab): upload a photo or video of a dish — or a cooking video — and Stride identifies it on your phone (MobileCLIP, ~55 MB one-time download on Wi-Fi, then offline; the file never leaves the phone). You get top guesses to confirm, then the full recipe: ingredients with where to buy them in Mysuru and approx. cost, servings scaler (1/2/4), step-by-step cooking, a cooking-video link, a copyable shopping list, and one-tap logging of a serving. 30 dishes built in, mostly Indian; you can also pick a dish manually without uploading anything.
