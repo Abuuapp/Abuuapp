@@ -1,8 +1,8 @@
-// Stride offline cache v12.
+// Stride offline cache v13.
 // Essential shell is cached on install; exercise photos are cached as you view
 // them, so one missing/slow image can never block the whole app updating.
 // Map tiles always come from the network.
-const CACHE = "stride-v12";
+const CACHE = "stride-v13";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./leaflet/leaflet.js", "./leaflet/leaflet.css", "./lib/fflate.js", "./ex9.js", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

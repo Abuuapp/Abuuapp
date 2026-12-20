@@ -248,7 +248,7 @@ nav.tabs a.rec{color:var(--ink)}nav.tabs a.rec span.dotc{width:44px;height:44px;
     <div class="locchips" id="cityChips" style="margin:6px 0 12px">
       <button data-city="mysuru">Mysuru<span>Devaraja Market</span></button>
       <button data-city="bengaluru">Bengaluru<span>KR / Russell Market</span></button>
-      <button data-city="auto">📍 Auto-detect<span>use my location</span></button>
+      <button data-city="auto">📍 Auto-detect<span>any city in India</span></button>
     </div>
     <label class="btn go wide" style="margin:0;color:#fff;min-height:52px;font-size:16px">Upload food photo / video<input type="file" id="snapFile" accept="image/*,video/*" hidden></label>
     <p class="small mute" id="snapStatus" style="margin:8px 0 0">First use downloads the on-device food model (about 55 MB), so use Wi-Fi. After that it works offline and your photo/video never leaves this phone.</p>
@@ -549,8 +549,33 @@ const CITIES={
   egg:{name:"Egg centre / KR Market",addr:"Egg wholesale near KR Market, Kalasipalya, Bengaluru 560002 — buy a tray of 30",q:"egg wholesale Bengaluru"},
   kirana:{name:"Kirana / wholesale shop",addr:"Any kirana; wholesale groceries around Chickpet / Avenue Road, Bengaluru 560002",q:"wholesale grocery Chickpet Bengaluru"},
   super:{name:"DMart / Smart Bazaar / supermarket",addr:"Nearest DMart or Reliance Smart Bazaar — tap Map",q:"DMart near me Bengaluru"}}}};
-function curCity(){if(!CITIES[S.city])S.city="mysuru";return S.city}
-const shopInfo=code=>CITIES[curCity()].shops[code]||{};
+const CITY_PRESETS={chennai:["Chennai","Koyambedu Wholesale Market, Chennai","Koyambedu Market Chennai"],
+ hyderabad:["Hyderabad","Rythu Bazaar / Monda Market, Secunderabad","Rythu Bazaar Hyderabad"],
+ mumbai:["Mumbai","Crawford Market, Fort / Dadar vegetable market, Mumbai","Crawford Market Mumbai"],
+ delhi:["Delhi","Azadpur Mandi / INA Market, New Delhi","Azadpur Mandi Delhi"],
+ pune:["Pune","Mahatma Phule Mandai, Pune","Mandai Market Pune"],
+ kolkata:["Kolkata","New Market, Kolkata","New Market Kolkata"],
+ ahmedabad:["Ahmedabad","Manek Chowk / Jamalpur vegetable market, Ahmedabad","Jamalpur vegetable market Ahmedabad"],
+ kochi:["Kochi","Ernakulam Market, Kochi","Ernakulam Market Kochi"],
+ mangaluru:["Mangaluru","Central Market, Mangaluru","Central Market Mangaluru"],
+ hubballi:["Hubballi","Janata Bazaar, Hubballi","Janata Bazaar Hubballi"]};
+function genericCity(name,market,marketQ){
+  const dairy=/mysuru|bengaluru|mangaluru|hubballi|karnataka/i.test(name)?"Nandini milk booth":"Milk booth / dairy shop";
+  return{n:name,shops:{
+   veg:{name:market||("Vegetable market, "+name),addr:(market?market+" — ":"")+"or your nearest vegetable market / HOPCOMS-style outlet in "+name,q:marketQ||("vegetable market "+name)},
+   dairy:{name:dairy,addr:dairy+"s are in every area of "+name+" — tap Map for the nearest",q:dairy+" "+name},
+   meat:{name:"Local meat shop",addr:"Neighbourhood meat shop in "+name+" — tap Map for the nearest (cheaper than apps)",q:"meat shop near me "+name},
+   fish:{name:"Fish market, "+name,addr:"Fish stalls at the main market in "+name+" — go early morning",q:"fish market "+name},
+   egg:{name:"Egg centre / market",addr:"Egg wholesale / main market in "+name+" — buy a tray of 30",q:"egg wholesale "+name},
+   kirana:{name:"Kirana / wholesale shop",addr:"Any kirana in "+name+"; wholesale groceries near the main market — loose by weight is cheapest",q:"wholesale grocery shop "+name},
+   super:{name:"DMart / Smart Bazaar / supermarket",addr:"Nearest DMart or Reliance Smart Bazaar in "+name+" — tap Map",q:"DMart near me "+name}}}};
+function cityObj(){
+  if(CITIES[S.city])return CITIES[S.city];
+  if(CITY_PRESETS[S.city]){const[n,m,q]=CITY_PRESETS[S.city];return genericCity(n,m,q)}
+  if(S.city==="custom"&&S.cityName)return genericCity(S.cityName);
+  return CITIES.mysuru}
+function curCity(){if(!CITIES[S.city]&&!CITY_PRESETS[S.city]&&S.city!=="custom")S.city="mysuru";return S.city}
+const shopInfo=code=>cityObj().shops[code]||{};
 const buyLinks=n=>{const q=encodeURIComponent(n.replace(/\(.*?\)/g,"").split("/")[0].trim());
   return `<a href="https://blinkit.com/s/?q=${q}" target="_blank" rel="noopener">Blinkit</a> · <a href="https://www.bigbasket.com/ps/?q=${q}" target="_blank" rel="noopener">BigBasket</a> · <a href="https://www.zepto.com/search?query=${q}" target="_blank" rel="noopener">Zepto</a>`};
 const mapLink=code=>{const i=shopInfo(code);return i.q?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(i.q)}" target="_blank" rel="noopener">📍 Map</a>`:""};
@@ -718,9 +743,9 @@ function showRecipe(r,ranked){
    ${ranked?`<div class="lbl" style="margin-top:14px">Best guesses — tap to switch</div>
    <div class="chips">${ranked.map((x,i)=>`<button class="chip ${x.r===r?"on":""}" data-dish="${esc(x.r[0])}">${i===0?"★ ":""}${esc(x.r[0])} · ${Math.round(x.score*100)}%</button>`).join("")}</div>`:""}
    <h3 style="margin:14px 0 4px">${esc(r[0])}</h3>
-   <p class="small mute" style="margin:0 0 10px">⏱ ~${r[4]} min · ${r[2]} kcal · ${r[3]} g protein per serving · ingredients ≈ ${rs(total)} for ${SNAP.serv} serving${SNAP.serv>1?"s":""} in ${CITIES[curCity()].n}</p>
+   <p class="small mute" style="margin:0 0 10px">⏱ ~${r[4]} min · ${r[2]} kcal · ${r[3]} g protein per serving · ingredients ≈ ${rs(total)} for ${SNAP.serv} serving${SNAP.serv>1?"s":""} in ${cityObj().n}</p>
    <div class="portion" role="group" aria-label="Servings">${[1,2,4].map(n=>`<button data-serv="${n}" class="${SNAP.serv===n?"on":""}">${n} serving${n>1?"s":""}</button>`).join("")}</div>
-   <div class="lbl" style="margin-top:12px">Ingredients & where to buy (${CITIES[curCity()].n})</div>
+   <div class="lbl" style="margin-top:12px">Ingredients & where to buy (${cityObj().n})</div>
    <ul class="list">${ing.map(x=>`<li><span>${esc(x.n)} — <b>${x.q} ${esc(x.u)}</b><br><span class="small mute">${esc(shopInfo(x.shop).name||SHOPN[x.shop]||x.shop)} — ${esc(shopInfo(x.shop).addr||"")}</span><br><span class="small">${mapLink(x.shop)} · 🛒 ${buyLinks(x.n)}</span></span><span class="num">~${rs(x.c)}</span></li>`).join("")}</ul>
    <p class="small mute" style="margin:6px 0 0">Online links open that ingredient's search — delivery depends on your area (Blinkit/Zepto are fastest where available).</p>
    <div class="lbl" style="margin-top:12px">How to cook it</div>
@@ -1270,14 +1295,23 @@ document.addEventListener("click",ev=>{
   if(cityBtn&&cityBtn.dataset.city){const c=cityBtn.dataset.city;
     if(c==="auto"){snapStatus("Detecting your city… allow location if asked.");
       if(!navigator.geolocation){snapStatus("Location not available — pick Mysuru or Bengaluru.");return}
-      navigator.geolocation.getCurrentPosition(pos=>{
+      navigator.geolocation.getCurrentPosition(async pos=>{
         const{latitude:la,longitude:lo}=pos.coords;
-        const dist=city=>{const R=6371,dLa=(city.lat-la)*Math.PI/180,dLo=(city.lon-lo)*Math.PI/180;
-          const a=Math.sin(dLa/2)**2+Math.cos(la*Math.PI/180)*Math.cos(city.lat*Math.PI/180)*Math.sin(dLo/2)**2;
-          return 2*R*Math.asin(Math.sqrt(a))};
-        const dm=dist(CITIES.mysuru),db=dist(CITIES.bengaluru);
-        S.city=db<dm?"bengaluru":"mysuru";save();paintCity();
-        snapStatus(`You're nearer ${CITIES[S.city].n} (${Math.round(Math.min(dm,db))} km) — shop addresses switched to ${CITIES[S.city].n}.`);
+        let cityName="";
+        try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${la}&lon=${lo}&zoom=10`);
+          const j=await r.json();const a=j.address||{};
+          cityName=a.city||a.town||a.village||a.state_district||"";}catch(e){}
+        const key=cityName.toLowerCase().replace(/[^a-z]/g,"");
+        const alias={mysore:"mysuru",bangalore:"bengaluru",madras:"chennai",bombay:"mumbai",calcutta:"kolkata",mangalore:"mangaluru",hubli:"hubballi",cochin:"kochi",newdelhi:"delhi"};
+        if(CITIES[key]||CITY_PRESETS[key])S.city=key;
+        else if(alias[key])S.city=alias[key];
+        else if(cityName){S.city="custom";S.cityName=cityName}
+        else{const dist=city=>{const R=6371,dLa=(city.lat-la)*Math.PI/180,dLo=(city.lon-lo)*Math.PI/180;
+            const a=Math.sin(dLa/2)**2+Math.cos(la*Math.PI/180)*Math.cos(city.lat*Math.PI/180)*Math.sin(dLo/2)**2;
+            return 2*R*Math.asin(Math.sqrt(a))};
+          S.city=dist(CITIES.bengaluru)<dist(CITIES.mysuru)?"bengaluru":"mysuru"}
+        save();paintCity();
+        snapStatus(`You're in ${cityObj().n} — shop addresses, map links and shopping list switched to ${cityObj().n}.`);
         if(SNAP.cur)showRecipe(SNAP.cur,SNAP.ranked);
       },()=>snapStatus("Couldn't get your location — pick Mysuru or Bengaluru above."),{timeout:10000});
       return}

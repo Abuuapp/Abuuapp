@@ -30,6 +30,10 @@ It's a web app you add to your home screen. It needs to be hosted on an **https*
 - **Maps need internet.** The rest of the app works offline once it has opened.
 - **Prices** are approximate. Tap any price in the Budget tab to change it to what you pay.
 
+## What's new in v13
+
+- Food snap auto-detect now works for any city in India: GPS + reverse geocoding reads your actual city and switches shop names, addresses and map links to it (presets with famous markets for Chennai, Hyderabad, Mumbai, Delhi, Pune, Kolkata, Ahmedabad, Kochi, Mangaluru, Hubballi; any other city gets nearest-shop map links for that city). Online buy links work India-wide.
+
 ## What's new in v12
 
 - Food snap shopping city: Mysuru / Bengaluru / Auto-detect (GPS picks the nearer city). Shop names, addresses and map links switch with the city — Devaraja Market in Mysuru, KR Market / Russell Market in Bengaluru. Online buy links work in both.
